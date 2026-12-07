@@ -1,181 +1,217 @@
 <!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MacIosAppAssistant</title>
+<title>MacIosAppAssistant — Patch iOS apps for Mac</title>
 <style>
-/* Layout: aurora canvas behind a glass sidebar and a stacked column of glass cards; one neon gradient (cyan to blue to pink) carries the identity. */
 :root{
-  --bg:#0b0c12;
-  --glass:rgba(255,255,255,.06);
-  --glass-hi:rgba(255,255,255,.11);
-  --line:rgba(255,255,255,.14);
-  --fg:#f1f2f6;
-  --mute:#a6a9b8;
-  --c1:#36e0ff;
-  --c2:#5b7cff;
-  --c3:#ff4fb8;
-  --ink:#06101c;
-  --ok:#4ee08a;
-  --warn:#ffb340;
-  --bad:#ff7a8a;
-  --grad:linear-gradient(100deg,var(--c1),var(--c2) 52%,var(--c3));
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  --bg:#08090f;--s:rgba(255,255,255,.055);--shi:rgba(255,255,255,.10);
+  --b:rgba(255,255,255,.10);--fg:#f0f1f6;--m:#9499b0;
+  --c1:#36e0ff;--c2:#5b7cff;--c3:#ff4fb8;
+  --ok:#3ddc84;--bad:#ff6b7a;--ink:#05101c;
+  --g:linear-gradient(135deg,var(--c1),var(--c2) 50%,var(--c3));
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  color-scheme:dark;
+  --r:20px;color-scheme:dark;
 }
-*{box-sizing:border-box}
-body{margin:0}
+*,*::before,*::after{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--fg);font:13px/1.55 var(--font);overflow-x:hidden}
-#aurora{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
-.app{display:grid;grid-template-columns:208px minmax(0,1fr);gap:10px;min-height:600px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-nav{align-self:start;display:flex;flex-direction:column;gap:4px;padding:16px 10px;border:1px solid var(--line);border-radius:20px;background:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 44px rgba(0,0,0,.4);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%)}
-.brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px;font-weight:700;font-size:14px;letter-spacing:-.01em}
-.brand svg{width:30px;height:30px;flex:none;border-radius:8px}
-nav a{position:relative;display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:11px;color:var(--fg);font-size:14px;text-decoration:none;transition:background .2s,transform .2s}
-nav a:hover{background:var(--glass-hi);transform:translateX(3px)}
-nav a[aria-current=page]{background:var(--grad);color:var(--ink);font-weight:650;box-shadow:0 6px 22px rgba(91,124,255,.5)}
-a:focus-visible,button:focus-visible,.drop:focus-within{outline:2px solid var(--c1);outline-offset:3px}
-svg.i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-main{min-width:0;padding:12px 6px}
-.page{display:grid;gap:16px;max-width:680px;margin:0 auto}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:14px/1.6 var(--f);overflow-x:hidden}
+#aurora,#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#aurora{z-index:0}#stars{z-index:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:400}
+a:focus-visible,button:focus-visible{outline:2px solid var(--c1);outline-offset:3px}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:0 24px;height:60px;background:rgba(8,9,15,.82);border-bottom:1px solid var(--b);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
+.nav-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.01em;text-decoration:none;color:var(--fg);margin-right:auto}
+.nav-brand svg{width:28px;height:28px;border-radius:8px;flex:none}
+.nav-links{display:flex;gap:2px}
+.nav-links a{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:10px;color:var(--m);font-size:13px;font-weight:500;text-decoration:none;transition:background .2s,color .2s}
+.nav-links a:hover{background:var(--s);color:var(--fg)}
+.nav-links a[aria-current=page]{background:var(--g);color:var(--ink);font-weight:650}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* WRAP */
+.wrap{position:relative;z-index:2;max-width:720px;margin:0 auto;padding:0 20px 100px}
+.page{display:grid;gap:24px;padding-top:56px}
 .page[hidden]{display:none}
-.page:not([hidden]){animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+.page:not([hidden]){animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
-h1{margin:0;font-size:26px;line-height:1.15;font-weight:750;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
-h2{margin:0 0 6px;font-size:14px;letter-spacing:-.005em}
-p{margin:0;color:var(--mute)}
-.glow-text{background:linear-gradient(100deg,#fff,var(--c1),var(--c3),#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
-@keyframes shine{to{background-position:300% 0}}
-.card{position:relative;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.35);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:border-color .3s,box-shadow .3s}
-.card:hover{border-color:rgba(120,210,255,.4)}
-.credits{max-width:680px;margin:24px auto 0}
-.credits strong{color:var(--fg)}
 
-/* hero */
-.hero{display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding:28px;overflow:hidden;transform-style:preserve-3d;will-change:transform}
-.hero::after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-60%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);animation:sweep 5s ease-in-out infinite;pointer-events:none}
-@keyframes sweep{55%,100%{left:140%}}
-.hero .t{flex:1;min-width:190px}
-.hero h1{font-size:clamp(24px,6vw,36px);font-weight:850}
-.logo{width:112px;height:112px;border-radius:28px;animation:float 4.5s ease-in-out infinite,hue 6s linear infinite}
-@keyframes float{50%{transform:translateY(-7px)}}
-@keyframes hue{0%,100%{filter:drop-shadow(0 0 18px rgba(54,224,255,.8))}50%{filter:drop-shadow(0 0 30px rgba(255,79,184,.8))}}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{padding:3px 11px;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--fg);font-size:12px}
-.cta{position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:16px;padding:16px 20px;background:var(--grad);background-size:200% 100%;color:var(--ink);font:700 16px var(--font);text-decoration:none;cursor:pointer;box-shadow:0 10px 34px rgba(91,124,255,.5);animation:pulse 2.8s ease-in-out infinite;transition:transform .2s}
-.cta:hover{transform:translateY(-2px) scale(1.01)}
-.cta span:last-child{font-size:22px;transition:transform .2s}
-.cta:hover span:last-child{transform:translateX(5px)}
-@keyframes pulse{50%{box-shadow:0 10px 50px rgba(255,79,184,.55)}}
+/* BUTTONS */
+.btn-primary{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border:0;border-radius:14px;background:var(--g);color:var(--ink);font:700 16px var(--f);text-decoration:none;cursor:pointer;box-shadow:0 8px 32px rgba(91,124,255,.45);animation:pulse 3s ease-in-out infinite;transition:transform .2s}
+.btn-primary:hover{transform:translateY(-2px) scale(1.02)}
+@keyframes pulse{50%{box-shadow:0 8px 48px rgba(255,79,184,.5)}}
+.btn-primary .arr{font-size:20px;transition:transform .2s}
+.btn-primary:hover .arr{transform:translateX(5px)}
+.btn-sec{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:1px solid var(--b);border-radius:13px;background:var(--s);color:var(--fg);font:600 14px var(--f);text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s}
+.btn-sec:hover{background:var(--shi);border-color:rgba(255,255,255,.2)}
+.btn-ghost{background:none;border:0;color:var(--m);font:500 13px var(--f);cursor:pointer;padding:8px 12px;border-radius:10px;transition:color .2s}
+.btn-ghost:hover{color:var(--fg)}
 
-/* before / after demo */
-.demo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.win{min-width:0}
-.win .bar{display:flex;gap:5px;padding:7px 9px;border-radius:10px 10px 0 0;background:rgba(255,255,255,.1)}
-.win .bar i{width:8px;height:8px;border-radius:50%;background:#ff5f57}
-.win .bar i+i{background:#febc2e}
-.win .bar i+i+i{background:#28c840}
-.win .screen{display:flex;justify-content:center;aspect-ratio:16/10;background:#000;border-radius:0 0 10px 10px;overflow:hidden}
-.win .app-ui{width:100%;height:100%;background:linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3));position:relative}
-.win .app-ui::before{content:"";position:absolute;inset:14% 12% auto;height:16%;border-radius:8px;background:rgba(255,255,255,.55)}
-.win .app-ui::after{content:"";position:absolute;inset:auto 12% 14%;height:34%;border-radius:8px;background:rgba(255,255,255,.28)}
-.win.before .app-ui{width:38%}
-.win.after .app-ui{animation:grow 3.6s ease-in-out infinite alternate}
-@keyframes grow{0%,25%{width:38%}75%,100%{width:100%}}
-.win .cap{margin-top:7px;text-align:center;color:var(--mute);font-size:12px}
+/* HERO */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:64px 20px 56px;gap:20px}
+.hero-logo{width:100px;height:100px;border-radius:28px;animation:float 4s ease-in-out infinite,hue 6s linear infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes hue{0%,100%{filter:drop-shadow(0 0 24px rgba(54,224,255,.75))}50%{filter:drop-shadow(0 0 32px rgba(255,79,184,.75))}}
+.hero h1{font-size:clamp(30px,8vw,52px);font-weight:880;letter-spacing:-.035em;line-height:1.08;text-wrap:balance;background:linear-gradient(135deg,#fff 15%,var(--c1) 48%,var(--c3) 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--m);font-size:16px;max-width:400px;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{padding:5px 14px;border:1px solid var(--b);border-radius:99px;background:var(--s);color:var(--fg);font-size:12px;font-weight:500}
+.trust-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px}
+.trust{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--m)}
+.trust svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
-/* patch page */
-.head{display:flex;align-items:center;gap:14px}
-.head>svg{box-sizing:content-box;width:22px;height:22px;padding:10px;border-radius:50%;background:var(--grad);color:var(--ink)}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
-.steps li{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--glass);color:var(--mute);font-weight:600;transition:all .3s}
-.steps li b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--glass-hi);font-size:12px}
-.steps li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.steps li.on{color:var(--fg);border-color:rgba(91,124,255,.7);box-shadow:0 0 24px rgba(91,124,255,.3)}
-.steps li.on b{background:var(--grad);color:var(--ink)}
-.steps li.done{color:var(--fg)}
-.steps li.done b{background:var(--ok);color:var(--ink)}
-.drop{position:relative;display:block;margin-top:10px;padding:30px 16px;border-radius:16px;text-align:center;color:var(--mute);cursor:pointer;overflow-wrap:anywhere;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--a,0deg),var(--c1),var(--c2),var(--c3),var(--c1)) border-box;border:1.5px dashed transparent;transition:transform .2s}
+/* HOW IT WORKS */
+.how{padding:0}
+.how-title{font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--m);text-align:center;margin-bottom:20px}
+.steps-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.how-step{padding:20px 16px;border:1px solid var(--b);border-radius:var(--r);background:var(--s);text-align:center;position:relative;transition:border-color .3s,transform .3s}
+.how-step:hover{border-color:rgba(91,124,255,.4);transform:translateY(-2px)}
+.how-n{width:36px;height:36px;border-radius:50%;background:var(--g);color:var(--ink);font-size:16px;font-weight:800;display:grid;place-items:center;margin:0 auto 12px}
+.how-step h3{font-size:13px;font-weight:650;margin-bottom:4px}
+.how-step p{font-size:12px;color:var(--m);line-height:1.5}
+
+/* FEATURES */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feat{padding:20px 16px;border:1px solid var(--b);border-radius:var(--r);background:var(--s);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:8px;transition:border-color .3s,transform .3s}
+.feat:hover{border-color:rgba(91,124,255,.5);transform:translateY(-3px)}
+.feat-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--g);color:var(--ink);font-size:18px;flex:none}
+.feat h3{font-size:13px;font-weight:650}
+.feat p{color:var(--m);font-size:12px;line-height:1.55}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{padding:22px 16px;border:1px solid var(--b);border-radius:var(--r);background:var(--s);text-align:center}
+.stat b{display:block;font-size:38px;font-weight:880;letter-spacing:-.035em;line-height:1.1;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stat span{color:var(--m);font-size:12px}
+
+/* CTA SECTION */
+.cta-section{padding:40px 24px;border:1px solid var(--b);border-radius:var(--r);background:var(--s);backdrop-filter:blur(16px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.cta-section h2{font-size:24px;font-weight:800;letter-spacing:-.025em}
+.cta-section p{color:var(--m);font-size:14px;max-width:360px}
+
+/* ── WIZARD (modal overlay) ── */
+.wizard{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(8,9,15,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.wiz-card{width:min(520px,96vw);border:1px solid var(--b);border-radius:24px;background:#0d0e1a;box-shadow:0 32px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.07);animation:popIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.92) translateY(20px)}}
+.wiz-head{padding:24px 24px 0;display:flex;flex-direction:column;gap:14px}
+.wiz-steps-row{display:flex;align-items:center;gap:0}
+.wiz-step-dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--b);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--m);background:var(--bg);transition:all .3s}
+.wiz-step-dot.on{background:var(--g);border-color:transparent;color:var(--ink)}
+.wiz-step-dot.done{background:var(--ok);border-color:transparent;color:var(--ink)}
+.wiz-step-line{flex:1;height:2px;background:var(--b);transition:background .4s}
+.wiz-step-line.done{background:var(--ok)}
+.wiz-progress-wrap{background:rgba(255,255,255,.07);border-radius:99px;height:4px;overflow:hidden}
+.wiz-progress-fill{height:100%;background:var(--g);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.wiz-body{padding:24px}
+.wiz-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--m);margin-bottom:8px}
+.wiz-title{font-size:22px;font-weight:800;letter-spacing:-.025em;margin-bottom:6px}
+.wiz-sub{font-size:13px;color:var(--m);line-height:1.55;margin-bottom:20px}
+.wiz-foot{padding:16px 24px 20px;border-top:1px solid var(--b);display:flex;align-items:center;gap:10px;justify-content:flex-end}
+
+/* Drop zone inside wizard */
+.wiz-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px 20px;border-radius:16px;text-align:center;cursor:pointer;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--a,0deg),var(--c1),var(--c2),var(--c3),var(--c1)) border-box;border:1.5px solid transparent;transition:transform .2s;animation:spin 6s linear infinite}
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-.drop{border-style:solid;animation:spin 6s linear infinite}
 @keyframes spin{to{--a:360deg}}
-.drop.over{transform:scale(1.02)}
-.drop .big{display:block;color:var(--fg);font-size:16px;font-weight:650}
-.drop svg{width:34px;height:34px;margin:0 auto 8px;display:block;color:var(--c1);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wiz-drop.over{transform:scale(1.015)}
+.wiz-drop svg{width:36px;height:36px;color:var(--c1);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wiz-drop-title{font-size:15px;font-weight:650;color:var(--fg)}
+.wiz-drop-sub{font-size:12px;color:var(--m)}
 .sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;padding:12px 24px;background:var(--grad);color:var(--ink);font:700 14px var(--font);text-decoration:none;cursor:pointer;box-shadow:0 8px 26px rgba(91,124,255,.45);transition:transform .2s,box-shadow .2s}
-.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 34px rgba(91,124,255,.6)}
-.btn:disabled{background:var(--glass-hi);color:var(--mute);box-shadow:none;cursor:default}
-.btn.alt{background:var(--ok);box-shadow:0 8px 26px rgba(78,224,138,.35)}
-.ringwrap{display:flex;align-items:center;gap:16px;margin-top:16px}
-.ring{position:relative;width:76px;height:76px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:7}
-.ring .tr{stroke:var(--glass-hi)}
-.ring .fg{stroke:url(#rg);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset .25s}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-variant-numeric:tabular-nums}
-.stage{min-width:0;color:var(--fg);font-weight:600;overflow-wrap:anywhere}
-.stage small{display:block;color:var(--mute);font-weight:400}
-.log{margin:8px 0 0;min-height:140px;max-height:300px;padding:12px 14px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.4);font:12px/1.65 var(--mono)}
-.log div{color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap;animation:rise .25s ease-out}
-.log div::before{content:"› ";color:var(--c1)}
-.log .ok{color:var(--ok)}
-.log .bad{color:var(--bad)}
-.log .hl{color:var(--fg)}
-.diff{display:grid;gap:8px;margin-top:12px}
-.diff .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--glass);font-family:var(--mono);font-size:12px}
-.diff .k{color:var(--fg);overflow-wrap:anywhere}
-.diff .was{color:var(--bad);overflow-wrap:anywhere}
-.diff .now{color:var(--ok);overflow-wrap:anywhere}
-.diff .arr{color:var(--mute)}
-.note{margin-top:10px;font-size:12px}
-.ok{color:var(--ok)}
-.warn{color:var(--warn)}
-.addr{margin-top:14px;user-select:all;overflow-wrap:anywhere;font:12px var(--mono)}
-.link{margin-top:14px}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block;pointer-events:none}
-.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(120,200,255,.16),transparent 60%)}
-.card:hover::before{opacity:1}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat{padding:16px 10px;border:1px solid var(--line);border-radius:18px;background:var(--glass);text-align:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.stat b{display:block;font-size:34px;line-height:1.1;font-weight:850;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
-.stat span{color:var(--mute);font-size:12px}
-.modes{display:grid;gap:8px;margin:8px 0 0;padding:0;border:0;min-width:0}
-.mode{position:relative;display:block;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass);cursor:pointer;transition:border-color .2s,box-shadow .2s}
-.mode input{position:absolute;opacity:0;inline-size:1px;block-size:1px}
-.mode b{display:block;color:var(--fg);font-size:13px}
-.mode span{color:var(--mute);font-size:12px}
-.mode:has(input:checked){border-color:rgba(91,124,255,.85);box-shadow:0 0 22px rgba(91,124,255,.3)}
-.mode:has(input:focus-visible){outline:2px solid var(--c1);outline-offset:2px}
-.mode.off{opacity:.5;cursor:not-allowed;box-shadow:none}
-.mode.off b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.soon{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:var(--ink);background:var(--grad)}
-.win.sim-win{margin:14px auto 0;width:70%;transition:width .2s}
-.win.sim-win .app-ui{width:38%;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.sim.on .win.sim-win .app-ui{width:100%}
-.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:16px}
-.sw{display:inline-flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:650 13px var(--font);cursor:pointer;padding:0}
-.sw i{position:relative;flex:none;width:46px;height:27px;border-radius:99px;background:var(--glass-hi);border:1px solid var(--line);transition:background .3s}
-.sw i::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
-.sw[aria-checked=true] i{background:var(--grad)}
-.sw[aria-checked=true] i::after{transform:translateX(19px)}
-.rng{display:flex;align-items:center;gap:10px;flex:1;min-width:180px;color:var(--mute);font-size:12px}
-.rng input{flex:1;min-width:0;accent-color:var(--c2)}
-@media (max-width:640px){
-  .app{grid-template-columns:minmax(0,1fr)}
-  nav{flex-direction:row;flex-wrap:wrap;align-items:center}
-  .brand{width:100%;padding-bottom:8px}
-  .logo{width:80px;height:80px}
-  .demo{grid-template-columns:1fr}
-  .steps li{padding:8px}
-  .steps li span{display:none}
-  .diff .row{grid-template-columns:1fr 1fr}
-  .diff .arr{display:none}
-  .diff .k{grid-column:1/-1}
+
+/* File selected badge */
+.wiz-file{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid rgba(61,220,132,.3);border-radius:14px;background:rgba(61,220,132,.08);margin-bottom:4px}
+.wiz-file-ico{width:36px;height:36px;border-radius:10px;background:rgba(61,220,132,.2);display:grid;place-items:center;font-size:18px;flex:none}
+.wiz-file b{display:block;font-size:13px;font-weight:650;color:var(--ok);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.wiz-file span{font-size:11px;color:var(--m)}
+.wiz-change{background:none;border:0;color:var(--m);font-size:12px;cursor:pointer;text-decoration:underline;margin-left:auto;padding:0;white-space:nowrap}
+
+/* Mode selector */
+.wiz-modes{display:grid;gap:10px}
+.wiz-mode{position:relative;display:block;padding:16px;border:1.5px solid var(--b);border-radius:16px;background:var(--s);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.wiz-mode input{position:absolute;opacity:0;inline-size:1px;block-size:1px}
+.wiz-mode-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.wiz-mode-ico{width:32px;height:32px;border-radius:9px;background:var(--g);display:grid;place-items:center;font-size:15px;flex:none}
+.wiz-mode b{font-size:13px;font-weight:650}
+.wiz-mode span{font-size:12px;color:var(--m);line-height:1.5;padding-left:42px}
+.wiz-mode:has(input:checked){border-color:rgba(91,124,255,.8);box-shadow:0 0 0 1px rgba(91,124,255,.22),0 0 28px rgba(91,124,255,.18)}
+.wiz-mode.disabled{opacity:.45;cursor:not-allowed}
+.soon{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:var(--ink);background:var(--g);margin-left:8px;vertical-align:middle}
+
+/* What you get list */
+.wiz-benefits{display:grid;gap:7px;margin-bottom:20px}
+.wiz-benefit{display:flex;align-items:center;gap:10px;font-size:13px}
+.wiz-benefit .dot{width:20px;height:20px;border-radius:50%;background:rgba(61,220,132,.2);border:1.5px solid var(--ok);display:grid;place-items:center;font-size:10px;flex:none;color:var(--ok)}
+
+/* Progress inside wizard */
+.wiz-ring-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0 20px}
+.wiz-ring{position:relative;width:80px;height:80px}
+.wiz-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wiz-ring circle{fill:none;stroke-width:7}
+.wiz-ring .tr{stroke:rgba(255,255,255,.08)}
+.wiz-ring .fg{stroke:url(#rg);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset .3s}
+.wiz-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.wiz-stage{font-size:14px;font-weight:650;text-align:center}
+.wiz-stage-sub{font-size:12px;color:var(--m);text-align:center;margin-top:2px}
+.wiz-log{max-height:140px;overflow:auto;padding:10px 12px;border:1px solid var(--b);border-radius:12px;background:rgba(0,0,0,.5);font:11px/1.7 var(--mono);margin-top:12px}
+.wiz-log div{color:var(--m);overflow-wrap:anywhere;white-space:pre-wrap}
+.wiz-log div::before{content:"› ";color:var(--c1)}
+.wiz-log .ok{color:var(--ok)}
+.wiz-log .bad{color:var(--bad)}
+
+/* Success */
+.wiz-success{text-align:center;padding:8px 0 16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.wiz-success-ico{font-size:52px;animation:pop .5s cubic-bezier(.2,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+.wiz-success h2{font-size:24px;font-weight:800}
+.wiz-success p{color:var(--m);font-size:13px;max-width:300px}
+.wiz-diff{display:grid;gap:6px;width:100%;text-align:left;margin-top:4px}
+.diff-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 18px minmax(0,1fr);gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--s);border:1px solid var(--b);font:11px var(--mono)}
+.dk{color:var(--fg);overflow-wrap:anywhere}.dwas{color:var(--bad);overflow-wrap:anywhere}.dnow{color:var(--ok);overflow-wrap:anywhere}.darr{color:var(--m);text-align:center}
+
+/* ── DISCORD PAGE ── */
+.dc-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:52px 20px 32px}
+.dc-hero h1{font-size:38px;font-weight:860;letter-spacing:-.03em;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dc-hero p{color:var(--m);font-size:15px;max-width:380px}
+.dc-servers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dc-card{padding:24px;border:1px solid var(--b);border-radius:var(--r);background:var(--s);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:14px;transition:border-color .3s,transform .3s}
+.dc-card:hover{border-color:rgba(91,124,255,.5);transform:translateY(-3px)}
+.dc-card-head{display:flex;align-items:center;gap:12px}
+.dc-logo{width:52px;height:52px;border-radius:16px;flex:none}
+.dc-info{min-width:0}
+.dc-info b{display:block;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-info span{font-size:12px;color:var(--m)}
+.dc-desc{font-size:13px;color:var(--m);line-height:1.6;flex:1}
+.dc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.dc-tag{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--b);font-size:11px;color:var(--m);font-weight:500}
+.dc-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:0;border-radius:13px;background:var(--g);color:var(--ink);font:700 13px var(--f);text-decoration:none;transition:transform .2s,box-shadow .2s;cursor:pointer}
+.dc-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(91,124,255,.5)}
+
+/* Version badge */
+.ver-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--s);border:1px solid var(--b);font-size:12px}
+.ver-row.ok{border-color:rgba(61,220,132,.3);background:rgba(61,220,132,.07)}
+.ver-row.warn{border-color:rgba(255,179,64,.4);background:rgba(255,179,64,.07)}
+.ver-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.06em}
+.ver-tag.ok{background:rgba(61,220,132,.2);color:var(--ok)}
+.ver-tag.warn{background:rgba(255,179,64,.2);color:var(--warn)}
+.ver-tag.new{background:rgba(91,124,255,.25);color:var(--c2)}
+.ver-chk{background:none;border:1px solid var(--b);border-radius:8px;color:var(--m);font:500 11px var(--f);cursor:pointer;padding:4px 10px;transition:background .2s;white-space:nowrap}
+.ver-chk:hover{background:var(--shi)}
+/* Dylib checkbox */
+.wiz-mode:has(input[type=checkbox]:checked){border-color:rgba(91,124,255,.8);box-shadow:0 0 0 1px rgba(91,124,255,.22),0 0 28px rgba(91,124,255,.18)}
+/* Footer */
+.footer{border-top:1px solid var(--b);padding-top:24px;text-align:center}
+.footer p{color:var(--m);font-size:13px}
+.footer a{color:var(--c1);text-decoration:none;font-weight:600}
+
+/* Responsive */
+@media(max-width:600px){
+  .nav-links a span{display:none}
+  .steps-row,.features,.stats{grid-template-columns:1fr}
+  .dc-servers{grid-template-columns:1fr}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
 <canvas id="aurora" aria-hidden="true"></canvas>
@@ -184,11 +220,10 @@ p{margin:0;color:var(--mute)}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36e0ff"/><stop offset=".55" stop-color="#5b7cff"/><stop offset="1" stop-color="#ff4fb8"/></linearGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#36e0ff"/><stop offset=".55" stop-color="#5b7cff"/><stop offset="1" stop-color="#ff4fb8"/>
+    </linearGradient>
   </defs>
-  <symbol id="h" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></symbol>
-  <symbol id="w" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20M4 4h4M4 4v4M20 4h-4M20 4v4"/></symbol>
-  <symbol id="c" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></symbol>
   <symbol id="logo" viewBox="0 0 100 100">
     <linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#00e5ff"/><stop offset=".55" stop-color="#4f7bff"/><stop offset="1" stop-color="#ff3cac"/></linearGradient>
     <linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fefff"/></linearGradient>
@@ -197,401 +232,588 @@ p{margin:0;color:var(--mute)}
     <path d="M17 32V18h14M69 18h14v14M83 68v14H69M31 82H17V68" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="50" y="60" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-style="italic" font-size="27" fill="url(#t)">MCS</text>
   </symbol>
+  <symbol id="logo-fn" viewBox="0 0 100 100">
+    <defs><clipPath id="clip-fn"><rect width="100" height="100" rx="24"/></clipPath></defs>
+    <image href="https://cdn.discordapp.com/icons/823768889627770910/14e251a975499fa98d6f2549831302a2.png?size=128" width="100" height="100" clip-path="url(#clip-fn)" preserveAspectRatio="xMidYMid slice"/>
+  </symbol>
 </svg>
 
-<div class="app">
-  <nav aria-label="Sections">
-    <div class="brand"><svg role="img" aria-label="MCS"><use href="#logo"/></svg>MacIosAppAssistant</div>
-    <a href="#home" data-p="home"><svg class="i"><use href="#h"/></svg>Home</a>
-    <a href="#patch" data-p="patch"><svg class="i"><use href="#w"/></svg>Patch</a>
-    <a href="#discord" data-p="discord"><svg class="i"><use href="#c"/></svg>Join Discord</a>
-  </nav>
+<!-- Navigation -->
+<nav class="nav" aria-label="Main navigation">
+  <a class="nav-brand" href="#home" data-p="home">
+    <svg role="img" aria-label="MCS" viewBox="0 0 100 100"><use href="#logo"/></svg>
+    MacIosAppAssistant
+  </a>
+  <div class="nav-links">
+    <a href="#home" data-p="home">
+      <svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></svg><span>Home</span>
+    </a>
+    <a href="#discord" data-p="discord">
+      <svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg><span>Discord</span>
+    </a>
+  </div>
+</nav>
 
-  <main>
-    <section class="page" id="home">
-      <div class="card hero" id="hero">
-        <svg class="logo" role="img" aria-label="MCS logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
-        <div class="t">
-          <h1 class="glow-text">MacIosAppAssistant</h1>
-          <p>Patch iOS apps to run natively on Apple Silicon — KBM, full resolution, no borders.</p>
-          <div class="chips"><span class="chip">Keyboard &amp; Mouse</span><span class="chip">No upload</span><span class="chip">Original IPA untouched</span></div>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section class="page" id="home">
+
+    <div class="hero">
+      <svg class="hero-logo" role="img" aria-label="MCS logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
+      <h1>Play iOS games properly<br>on Apple Silicon.</h1>
+      <p class="hero-sub">One click to unlock keyboard &amp; mouse, remove black bars, and enable Retina on any iOS IPA.</p>
+      <div class="chips">
+        <span class="chip">⌨️ KBM support</span>
+        <span class="chip">🖥 No black borders</span>
+        <span class="chip">✨ Retina resolution</span>
+        <span class="chip">🔒 100% local</span>
+      </div>
+      <button class="btn-primary" id="start-btn" type="button">Patch now <span class="arr">›</span></button>
+      <div class="trust-row">
+        <span class="trust"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Nothing uploaded</span>
+        <span class="trust"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Free forever</span>
+        <span class="trust"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg> 30-second patch</span>
+      </div>
+    </div>
+
+    <div class="how">
+      <p class="how-title">How it works</p>
+      <div class="steps-row">
+        <div class="how-step">
+          <div class="how-n">1</div>
+          <h3>Add your IPA</h3>
+          <p>Drag &amp; drop your .ipa file. No extraction, no setup, nothing to install.</p>
+        </div>
+        <div class="how-step">
+          <div class="how-n">2</div>
+          <h3>One click</h3>
+          <p>We patch 4 keys in Info.plist in seconds. Your original file is never touched.</p>
+        </div>
+        <div class="how-step">
+          <div class="how-n">3</div>
+          <h3>Play</h3>
+          <p>Re-sign with Sideloadly, install, and enjoy KBM + full screen.</p>
         </div>
       </div>
+    </div>
 
-      <a class="cta" href="#patch"><span>Get Started</span><span aria-hidden="true">›</span></a>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-ico">⌨️</div>
+        <h3>Keyboard &amp; Mouse</h3>
+        <p>Enables <code>UIApplicationSupportsIndirectInputEvents</code> so your iOS game responds to keyboard, mouse, and trackpad.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">🖥</div>
+        <h3>No black borders</h3>
+        <p>Removes the full-screen lock so the window resizes freely and fills your display edge to edge.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">✨</div>
+        <h3>Retina resolution</h3>
+        <p>Enables high-DPI rendering so the app looks razor-sharp on Retina and ProMotion displays.</p>
+      </div>
+    </div>
 
-      <div class="card">
-        <h2>What the patch does</h2>
-        <p>Patches 4 Info.plist keys: removes black borders, enables keyboard &amp; mouse input, unlocks Retina resolution, and lets the window resize freely. Try it below.</p>
-        <div class="sim" id="sim">
-          <div class="win sim-win" id="simwin"><div class="bar"><i></i><i></i><i></i></div><div class="screen"><div class="app-ui"></div></div></div>
-          <div class="ctrl">
-            <button class="sw" id="simsw" type="button" role="switch" aria-checked="false"><i></i><span id="simlab">Patch off</span></button>
-            <label class="rng" for="simrng">Window <input type="range" id="simrng" min="45" max="100" value="70"></label>
+    <div class="stats">
+      <div class="stat"><b data-to="4">0</b><span>keys patched</span></div>
+      <div class="stat"><b data-to="0">0</b><span>bytes uploaded</span></div>
+      <div class="stat"><b data-to="1">0</b><span>click to patch</span></div>
+    </div>
+
+    <div class="cta-section">
+      <h2>Ready to fix your game?</h2>
+      <p>It takes under 30 seconds. Drop your IPA, click Apply, done.</p>
+      <button class="btn-primary" data-p-start type="button">Start patching <span class="arr">›</span></button>
+    </div>
+
+  </section>
+
+  <!-- DISCORD -->
+  <section class="page" id="discord" hidden>
+
+    <div class="dc-hero">
+      <h1>Join the community</h1>
+      <p>Get help, share patches, and stay up to date. Two servers — pick the one that fits your thing.</p>
+    </div>
+
+    <div class="dc-servers">
+
+      <div class="dc-card">
+        <div class="dc-card-head">
+          <svg class="dc-logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
+          <div class="dc-info">
+            <b>MacIosAppAssistant</b>
+            <span>Patcher · Tools · Help</span>
           </div>
         </div>
+        <p class="dc-desc">The official server for this patcher. Share your patched games, get help with Sideloadly signing, and request new features.</p>
+        <div class="dc-tags">
+          <span class="dc-tag">🔧 KBM patches</span>
+          <span class="dc-tag">💬 Support</span>
+          <span class="dc-tag">📦 IPA releases</span>
+        </div>
+        <a class="dc-btn" href="https://discord.gg/Ft3Mxxj2H" target="_blank" rel="noopener">
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg>
+          Join server
+        </a>
       </div>
 
-      <div class="stats">
-        <div class="stat"><b data-to="4">0</b><span>settings changed</span></div>
-        <div class="stat"><b data-to="0">0</b><span>bytes uploaded</span></div>
-        <div class="stat"><b data-to="1">0</b><span>click to patch</span></div>
+      <div class="dc-card">
+        <div class="dc-card-head">
+          <svg class="dc-logo" viewBox="0 0 100 100"><use href="#logo-fn"/></svg>
+          <div class="dc-info">
+            <b>Fortnite Mac</b>
+            <span>Fortnite · iOS · Mac</span>
+          </div>
+        </div>
+        <p class="dc-desc">The main hub for running Fortnite iOS on Apple Silicon Macs. Dylib releases, bypass updates, install guides, and troubleshooting.</p>
+        <div class="dc-tags">
+          <span class="dc-tag">🎮 Fortnite iOS</span>
+          <span class="dc-tag">⚡ Dylib updates</span>
+          <span class="dc-tag">🛠 Guides</span>
+        </div>
+        <a class="dc-btn" href="https://discord.gg/qccfkx9FC" target="_blank" rel="noopener">
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg>
+          Join server
+        </a>
       </div>
 
-      <div class="card"><h2>About</h2><p>Patches iOS app IPAs to run properly on Apple Silicon Macs — keyboard &amp; mouse support, no black borders, full Retina resolution. Nothing leaves your computer.</p></div>
-    </section>
+    </div>
 
-    <section class="page" id="patch" hidden>
-      <div class="head">
-        <svg class="i"><use href="#w"/></svg>
-        <div><h1>Mac Patcher</h1><p>Runs on your Mac. Nothing is uploaded.</p></div>
+  </section>
+
+  <footer class="footer">
+    <p>Made by <a href="https://github.com/AlexGRDev" target="_blank" rel="noopener">code_itsalexito</a></p>
+  </footer>
+
+</div><!-- /wrap -->
+
+<!-- ── WIZARD ── -->
+<div class="wizard" id="wizard" hidden role="dialog" aria-modal="true" aria-label="Patch wizard">
+  <div class="wiz-card">
+
+    <div class="wiz-head">
+      <!-- Step dots -->
+      <div class="wiz-steps-row" id="wiz-dots">
+        <div class="wiz-step-dot on" data-wdot="1">1</div>
+        <div class="wiz-step-line" id="wl1"></div>
+        <div class="wiz-step-dot" data-wdot="2">2</div>
+        <div class="wiz-step-line" id="wl2"></div>
+        <div class="wiz-step-dot" data-wdot="3">3</div>
+        <div class="wiz-step-line" id="wl3"></div>
+        <div class="wiz-step-dot" data-wdot="4">🎉</div>
       </div>
+      <!-- Progress bar -->
+      <div class="wiz-progress-wrap">
+        <div class="wiz-progress-fill" id="wiz-bar" style="width:25%"></div>
+      </div>
+    </div>
 
-      <ol class="steps" id="steps">
-        <li class="on" data-s="1"><b>1</b><span>Add IPA</span></li>
-        <li data-s="2"><b>2</b><span>Patch</span></li>
-        <li data-s="3"><b>3</b><span>Save</span></li>
-      </ol>
+    <!-- Step 1: Select IPA -->
+    <div class="wiz-body" id="ws1">
+      <p class="wiz-label">Step 1 of 3 · Select your IPA</p>
+      <h2 class="wiz-title">Drop your .ipa file</h2>
+      <p class="wiz-sub">Drag the .ipa from Finder or click to browse. Your file <strong>never leaves your Mac</strong>.</p>
+      <label class="wiz-drop" id="wdrop" for="wipa">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+        <span class="wiz-drop-title" id="wpick">Drop .ipa here</span>
+        <span class="wiz-drop-sub" id="wpick-sub">or click to browse files</span>
+        <input class="sr" type="file" id="wipa" accept=".ipa">
+      </label>
+      <div id="wfile-badge" hidden style="margin-top:12px"></div>
+      <div id="wver-badge" hidden style="margin-top:10px"></div>
+      <div id="wdl-row" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn-ghost" id="wbtn-scan" type="button" style="font-size:13px;padding:8px 16px">⬇ Import from Downloads</button>
+        <span id="wdl-hint" style="font-size:12px;color:var(--m)">Checks ~/Downloads for Fortnite*.ipa</span>
+      </div>
+      <p style="font-size:11px;color:var(--m);margin-top:12px">🔒 Processed entirely on this machine. No server, no cloud.</p>
+    </div>
+    <div class="wiz-foot" id="wf1">
+      <button class="btn-ghost" id="wclose-1" type="button">Cancel</button>
+      <button class="btn-primary" id="wnext1" type="button" disabled style="font-size:14px;padding:11px 24px">Continue <span class="arr" style="font-size:17px">›</span></button>
+    </div>
 
-      <div class="card">
-        <h2>Add IPA</h2>
-        <label class="drop" id="drop" for="ipa">
-          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
-          <span class="big" id="pick">Choose an .ipa file</span>
-          <span id="pickSub">or drop it here</span>
-          <input class="sr" type="file" id="ipa" accept=".ipa">
+    <!-- Step 2: Choose patch -->
+    <div class="wiz-body" id="ws2" hidden>
+      <p class="wiz-label">Step 2 of 3 · Choose patch type</p>
+      <h2 class="wiz-title">What do you want to fix?</h2>
+      <p class="wiz-sub">Select the patch you need. You can always re-patch with a different option later.</p>
+      <div class="wiz-modes" style="margin-bottom:16px">
+        <label class="wiz-mode">
+          <input type="radio" name="wmode" value="fullscreen" checked>
+          <div class="wiz-mode-head">
+            <div class="wiz-mode-ico">⌨️</div>
+            <b>macOS patch — All fixes</b>
+          </div>
+          <span>Enables keyboard &amp; mouse, removes black borders, unlocks Retina. This is what you want for Fortnite.</span>
+        </label>
+        <label class="wiz-mode disabled">
+          <input type="radio" name="wmode" value="window" disabled>
+          <div class="wiz-mode-head">
+            <div class="wiz-mode-ico">🪟</div>
+            <b>Resizable window <em class="soon">Soon</em></b>
+          </div>
+          <span>Freeform window sizing — coming in a future update.</span>
         </label>
       </div>
-
-      <div class="card">
-        <h2>Patch type</h2>
-        <fieldset class="modes">
-          <legend class="sr">Patch type</legend>
-          <label class="mode"><input type="radio" name="mode" id="m-full" value="fullscreen" checked><b>macOS</b><span>Enables keyboard &amp; mouse input, removes black borders, unlocks Retina resolution, and allows window resizing.</span></label>
-          <label class="mode off"><input type="radio" name="mode" id="m-win" value="window" disabled><b>Resizable window <em class="soon">Coming soon</em></b><span>Work in progress. Not available yet.</span></label>
-        </fieldset>
+      <div class="wiz-benefits" id="wbenefits">
+        <div class="wiz-benefit"><span class="dot">✓</span> Keyboard &amp; mouse input (KBM)</div>
+        <div class="wiz-benefit"><span class="dot">✓</span> No more black bars / letterbox</div>
+        <div class="wiz-benefit"><span class="dot">✓</span> Retina / HiDPI resolution</div>
+        <div class="wiz-benefit"><span class="dot">✓</span> Resizable window on Mac</div>
       </div>
 
-      <div class="card">
-        <div class="actions">
-          <button class="btn" id="apply" type="button" disabled>⚡ Apply Patch</button>
+      <!-- Dylib section — only shown for Fortnite IPAs -->
+      <div id="wdylib-section" hidden style="margin-top:4px">
+        <div style="height:1px;background:var(--b);margin:16px 0"></div>
+        <label class="wiz-mode" id="wdylib-mode" style="cursor:pointer">
+          <input type="checkbox" id="wdylib-toggle" style="position:absolute;opacity:0;width:1px;height:1px">
+          <div class="wiz-mode-head">
+            <div class="wiz-mode-ico">⚡</div>
+            <b>Inject FnMacBypass dylib</b>
+          </div>
+          <span id="wdylib-desc">Automatically injects the latest FnMacBypass dylib into the IPA — enables the bypass, KickPatcher, NMT fix, and all hooks. Dylib loading…</span>
+        </label>
+      </div>
+    </div>
+    <div class="wiz-foot" id="wf2" hidden>
+      <button class="btn-ghost" id="wback2" type="button">← Back</button>
+      <button class="btn-primary" id="wnext2" type="button" style="font-size:14px;padding:11px 24px">Apply patch <span class="arr" style="font-size:17px">›</span></button>
+    </div>
+
+    <!-- Step 3: Progress -->
+    <div class="wiz-body" id="ws3" hidden>
+      <p class="wiz-label">Step 3 of 3 · Patching</p>
+      <h2 class="wiz-title">Working on it…</h2>
+      <p class="wiz-sub">We're rewriting 4 keys in your IPA. This takes 10–60 seconds depending on file size.</p>
+      <div class="wiz-ring-wrap">
+        <div class="wiz-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="tr" cx="50" cy="50" r="46"/>
+            <circle class="fg" id="wringfg" cx="50" cy="50" r="46"/>
+          </svg>
+          <b id="wpct">0%</b>
         </div>
-        <div class="ringwrap" id="ringwrap" hidden>
-          <div class="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="fg" id="ringfg" cx="50" cy="50" r="46"/></svg><b id="pct">0%</b></div>
-          <div class="stage" id="stage">Working<small>This can take a minute for big apps.</small></div>
+        <div>
+          <div class="wiz-stage" id="wstage">Copying IPA…</div>
+          <div class="wiz-stage-sub" id="wstage-sub">Preparing your file</div>
         </div>
-        <div class="diff" id="diff" hidden></div>
       </div>
+      <div class="wiz-log" id="wlog" aria-live="polite"></div>
+    </div>
+    <div class="wiz-foot" id="wf3" hidden>
+      <span style="font-size:12px;color:var(--m)">Don't close this window</span>
+    </div>
 
-      <div class="card">
-        <h2>Console Output</h2>
-        <div class="log" id="log" aria-live="polite"><div>Add an IPA.</div></div>
+    <!-- Step 4: Done -->
+    <div class="wiz-body" id="ws4" hidden>
+      <div class="wiz-success">
+        <div class="wiz-success-ico">🎉</div>
+        <h2 class="wiz-title" style="margin-bottom:0">Patch complete!</h2>
+        <p id="wsuccess-msg">Your IPA is ready. Re-sign with Sideloadly before installing.</p>
+        <div class="wiz-diff" id="wdiff"></div>
       </div>
+    </div>
+    <div class="wiz-foot" id="wf4" hidden>
+      <button class="btn-ghost" id="wpatch-another" type="button">Patch another</button>
+      <button class="btn-primary" id="wreveal" type="button" style="font-size:14px;padding:11px 24px">📂 Show in Finder</button>
+    </div>
 
-      <p class="note">The new IPA is saved in your Downloads folder, in the MacIosAppAssistant folder. Your original IPA stays unchanged. After patching, sign the new file again with Sideloadly before installing it.</p>
-    </section>
-
-    <section class="page" id="discord" hidden>
-      <h1 class="glow-text">Join Discord</h1>
-      <div class="card">
-        <h2>Our community</h2>
-        <p>Get help with the patch and share your feedback.</p>
-        <a class="btn link" href="https://discord.gg/Ft3Mxxj2H" target="_blank" rel="noopener">Join Discord</a>
-        <p class="addr">https://discord.gg/Ft3Mxxj2H</p>
-      </div>
-    </section>
-    <footer class="credits">
-      <div class="card">
-        <h2>Credits</h2>
-        <p>Created with thanks to <a href="https://github.com/AlexGRDev" target="_blank" rel="noopener" style="color:var(--c1);text-decoration:none;font-weight:700">code_itsalexito</a>.</p>
-      </div>
-    </footer>
-  </main>
+  </div>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=id=>document.getElementById(id);
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-// Aurora background: soft moving colour blobs on a canvas.
-(function () {
-  const cv = $("aurora"), cx = cv.getContext("2d");
-  const blobs = [
-    { c: "54,224,255", x: .85, y: .08, r: .55, sx: .13, sy: .09, p: 0 },
-    { c: "91,124,255", x: .15, y: .85, r: .6, sx: .09, sy: .12, p: 2 },
-    { c: "255,79,184", x: .6, y: .95, r: .45, sx: .11, sy: .07, p: 4 },
-    { c: "80,60,200", x: .1, y: .1, r: .5, sx: .07, sy: .1, p: 1 }
-  ];
-  let w = 0, h = 0, raf = 0;
-  function size() {
-    const d = Math.min(devicePixelRatio || 1, 1.5);
-    w = cv.width = Math.round(innerWidth * d * .5); h = cv.height = Math.round(innerHeight * d * .5);
-  }
-  function draw(t) {
-    cx.globalCompositeOperation = "source-over";
-    cx.fillStyle = "#0b0c12"; cx.fillRect(0, 0, w, h);
-    cx.globalCompositeOperation = "lighter";
-    for (const b of blobs) {
-      const x = (b.x + Math.sin(t * b.sx + b.p) * .16) * w, y = (b.y + Math.cos(t * b.sy + b.p) * .14) * h;
-      const r = b.r * Math.max(w, h);
-      const g = cx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(" + b.c + ",.34)"); g.addColorStop(1, "rgba(" + b.c + ",0)");
-      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-    }
-  }
-  function loop(ms) { draw(ms / 1000); raf = requestAnimationFrame(loop); }
-  size(); addEventListener("resize", () => { size(); draw(0); });
-  if (calm) draw(0); else raf = requestAnimationFrame(loop);
-  document.addEventListener("visibilitychange", () => {
-    if (calm) return;
-    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(loop);
-  });
+// Aurora canvas
+(function(){
+  const cv=$("aurora"),cx=cv.getContext("2d");
+  const blobs=[{c:"54,224,255",x:.85,y:.08,r:.55,sx:.13,sy:.09,p:0},{c:"91,124,255",x:.15,y:.85,r:.6,sx:.09,sy:.12,p:2},{c:"255,79,184",x:.6,y:.95,r:.45,sx:.11,sy:.07,p:4},{c:"80,60,200",x:.1,y:.1,r:.5,sx:.07,sy:.1,p:1}];
+  let w=0,h=0,raf=0;
+  function size(){const d=Math.min(devicePixelRatio||1,1.5);w=cv.width=Math.round(innerWidth*d*.5);h=cv.height=Math.round(innerHeight*d*.5)}
+  function draw(t){cx.globalCompositeOperation="source-over";cx.fillStyle="#08090f";cx.fillRect(0,0,w,h);cx.globalCompositeOperation="lighter";for(const b of blobs){const x=(b.x+Math.sin(t*b.sx+b.p)*.16)*w,y=(b.y+Math.cos(b.sy*t+b.p)*.14)*h,r=b.r*Math.max(w,h),g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba("+b.c+",.34)");g.addColorStop(1,"rgba("+b.c+",0)");cx.fillStyle=g;cx.fillRect(0,0,w,h)}}
+  function loop(ms){draw(ms/1000);raf=requestAnimationFrame(loop)}
+  size();addEventListener("resize",()=>{size();draw(0)});
+  if(calm)draw(0);else raf=requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange",()=>{if(calm)return;document.hidden?cancelAnimationFrame(raf):raf=requestAnimationFrame(loop)});
 })();
 
-// Confetti burst when the patch finishes.
-function confetti() {
-  if (calm) return;
-  const cv = $("fx"), cx = cv.getContext("2d");
-  cv.width = innerWidth; cv.height = innerHeight;
-  const cols = ["#36e0ff", "#5b7cff", "#ff4fb8", "#4ee08a", "#ffffff"];
-  const ps = Array.from({ length: 120 }, () => ({
-    x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 4,
-    s: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6, vr: (Math.random() - .5) * .4
-  }));
-  const t0 = performance.now();
-  (function tick(now) {
-    const k = (now - t0) / 1800;
-    cx.clearRect(0, 0, cv.width, cv.height);
-    if (k >= 1) return;
-    for (const p of ps) {
-      p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      cx.save(); cx.globalAlpha = 1 - k; cx.translate(p.x, p.y); cx.rotate(p.r);
-      cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
-    }
-    requestAnimationFrame(tick);
-  })(t0);
+// Stars
+(function(){
+  const cv=$("stars"),cx=cv.getContext("2d");
+  let w=0,h=0,d=1,raf=0,ps=[];
+  const mouse={x:-999,y:-999};
+  function size(){d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;cx.setTransform(d,0,0,d,0,0);const n=w<600?36:75;ps=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.4+.6}))}
+  function frame(move){cx.clearRect(0,0,w,h);for(let i=0;i<ps.length;i++){const p=ps[i];if(move){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1}cx.fillStyle="rgba(190,230,255,.7)";cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();for(let j=i+1;j<ps.length;j++){const q=ps[j],dx=p.x-q.x,dy=p.y-q.y,dist=Math.hypot(dx,dy);if(dist<110){cx.strokeStyle="rgba(120,190,255,"+(.2*(1-dist/110))+")";cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}}const md=Math.hypot(p.x-mouse.x,p.y-mouse.y);if(md<170){cx.strokeStyle="rgba(255,120,200,"+(.55*(1-md/170))+")";cx.lineWidth=1.2;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(mouse.x,mouse.y);cx.stroke()}}}
+  function loop(){frame(true);raf=requestAnimationFrame(loop)}
+  size();addEventListener("resize",()=>{size();if(calm)frame(false)});
+  addEventListener("pointermove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+  if(calm)frame(false);else raf=requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange",()=>{if(calm)return;document.hidden?cancelAnimationFrame(raf):raf=requestAnimationFrame(loop)});
+})();
+
+// Confetti
+function confetti(){
+  if(calm)return;
+  const cv=$("fx"),cx=cv.getContext("2d");
+  cv.width=innerWidth;cv.height=innerHeight;
+  const cols=["#36e0ff","#5b7cff","#ff4fb8","#4ee08a","#ffffff"];
+  const ps=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.5,vx:(Math.random()-.5)*18,vy:-Math.random()*18-5,s:Math.random()*6+3,c:cols[Math.floor(Math.random()*cols.length)],r:Math.random()*6,vr:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function tick(now){const k=(now-t0)/2000;cx.clearRect(0,0,cv.width,cv.height);if(k>=1)return;for(const p of ps){p.vy+=.4;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.globalAlpha=1-k;cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}requestAnimationFrame(tick)})(t0);
 }
 
-// Hero card follows the pointer a little.
-(function () {
-  const hero = $("hero");
-  if (calm || !matchMedia("(hover:hover)").matches) return;
-  hero.addEventListener("pointermove", e => {
-    const r = hero.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-    hero.style.transform = "perspective(900px) rotateY(" + (x * 7) + "deg) rotateX(" + (-y * 7) + "deg)";
-  });
-  hero.addEventListener("pointerleave", () => { hero.style.transform = ""; });
-})();
-
-// Particle web: drifting dots that link up and reach toward the pointer.
-(function () {
-  const cv = $("stars"), cx = cv.getContext("2d");
-  let w = 0, h = 0, d = 1, raf = 0, ps = [];
-  const mouse = { x: -999, y: -999 };
-  function size() {
-    d = Math.min(devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight;
-    cv.width = w * d; cv.height = h * d;
-    cx.setTransform(d, 0, 0, d, 0, 0);
-    const n = w < 640 ? 38 : 80;
-    ps = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.4 + .6 }));
-  }
-  function frame(move) {
-    cx.clearRect(0, 0, w, h);
-    for (let i = 0; i < ps.length; i++) {
-      const p = ps[i];
-      if (move) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-      }
-      cx.fillStyle = "rgba(190,230,255,.7)";
-      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
-      for (let j = i + 1; j < ps.length; j++) {
-        const q = ps[j], dx = p.x - q.x, dy = p.y - q.y, dist = Math.hypot(dx, dy);
-        if (dist < 110) { cx.strokeStyle = "rgba(120,190,255," + (.2 * (1 - dist / 110)) + ")"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); cx.stroke(); }
-      }
-      const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-      if (md < 170) { cx.strokeStyle = "rgba(255,120,200," + (.55 * (1 - md / 170)) + ")"; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(mouse.x, mouse.y); cx.stroke(); }
-    }
-  }
-  function loop() { frame(true); raf = requestAnimationFrame(loop); }
-  size();
-  addEventListener("resize", () => { size(); if (calm) frame(false); });
-  addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  addEventListener("pointerleave", () => { mouse.x = mouse.y = -999; });
-  if (calm) frame(false); else raf = requestAnimationFrame(loop);
-  document.addEventListener("visibilitychange", () => {
-    if (calm) return;
-    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(loop);
-  });
-})();
-
-// Cards light up under the pointer; buttons lean toward it.
-document.addEventListener("pointermove", e => {
-  const c = e.target.closest && e.target.closest(".card");
-  if (c) {
-    const r = c.getBoundingClientRect();
-    c.style.setProperty("--mx", (e.clientX - r.left) + "px");
-    c.style.setProperty("--my", (e.clientY - r.top) + "px");
-  }
-  if (calm) return;
-  const b = e.target.closest && e.target.closest(".btn:not(:disabled),.cta");
-  if (b) {
-    const r = b.getBoundingClientRect();
-    b.style.translate = ((e.clientX - r.left - r.width / 2) * .12) + "px " + ((e.clientY - r.top - r.height / 2) * .22) + "px";
-  }
-});
-document.addEventListener("pointerout", e => {
-  const b = e.target.closest && e.target.closest(".btn,.cta");
-  if (b) b.style.translate = "";
+// Counters
+document.querySelectorAll(".stat b").forEach(el=>{
+  const to=+el.dataset.to;
+  if(calm||to===0){el.textContent=to;return}
+  const t0=performance.now();
+  (function step(now){const k=Math.min(1,(now-t0)/1100);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0);
 });
 
-// Home demo: switch the patch on and resize the window.
-(function () {
-  const sim = $("sim"), sw = $("simsw"), rng = $("simrng"), win = $("simwin"), lab = $("simlab");
-  const fit = () => { win.style.width = rng.value + "%"; };
-  rng.addEventListener("input", fit); fit();
-  sw.addEventListener("click", () => {
-    const on = sw.getAttribute("aria-checked") !== "true";
-    sw.setAttribute("aria-checked", on ? "true" : "false");
-    sim.classList.toggle("on", on);
-    lab.textContent = on ? "Patch on" : "Patch off";
-  });
-})();
-
-// Numbers on the home page count up once.
-(function () {
-  document.querySelectorAll(".stat b").forEach(el => {
-    const to = +el.dataset.to;
-    if (calm || to === 0) { el.textContent = to; return; }
-    const t0 = performance.now();
-    (function step(now) {
-      const k = Math.min(1, (now - t0) / 1100);
-      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(step);
-    })(t0);
-  });
-})();
-
-// Tabs follow the URL hash.
-const pages = ["home", "patch", "discord"];
-function route() {
-  const id = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
-  pages.forEach(p => { $(p).hidden = p !== id; });
-  document.querySelectorAll("nav a").forEach(a => {
-    if (a.dataset.p === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  });
+// Routing
+const pages=["home","discord"];
+function route(){
+  const id=pages.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  pages.forEach(p=>{$(p).hidden=p!==id});
+  document.querySelectorAll("[data-p]").forEach(a=>{if(a.dataset.p===id)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
-addEventListener("hashchange", route);
-route();
+addEventListener("hashchange",route);route();
 
-// Patch page. The app's local server does the work; this page sends the file and shows progress.
-const logEl = $("log"), applyBtn = $("apply"), diffEl = $("diff");
-const token = new URLSearchParams(location.search).get("t");
-let file = null, busy = false, timer = 0;
+// Open wizard from multiple CTAs
+document.querySelectorAll("#start-btn,[data-p-start]").forEach(b=>b.addEventListener("click",openWizard));
 
-async function call(path, params, body) {
-  const r = await fetch(path + "?" + new URLSearchParams(Object.assign({ t: token }, params || {})), { method: "POST", body });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Request failed");
+// ── WIZARD LOGIC ──
+const token=new URLSearchParams(location.search).get("t");
+let wFile=null,wBusy=false,wTimer=0,wOutputPath="",wIpaInfo=null,wDylibs=[];
+const CIRC=289;
+
+function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
+
+async function call(path,params,body){
+  const r=await fetch(path+"?"+new URLSearchParams(Object.assign({t:token},params||{})),{method:"POST",body});
+  const j=await r.json();
+  if(!r.ok)throw new Error(j.error||"Request failed");
   return j;
 }
-function say(t, cls) {
-  const d = document.createElement("div");
-  if (cls) d.className = cls;
-  d.textContent = t;
-  logEl.appendChild(d);
-  logEl.scrollTop = logEl.scrollHeight;
+
+function wLog(t,cls){
+  const d=document.createElement("div");if(cls)d.className=cls;d.textContent=t;
+  $("wlog").appendChild(d);$("wlog").scrollTop=$("wlog").scrollHeight;
 }
-function resetLog(t) { logEl.textContent = ""; say(t); }
-function fmt(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
-function setStep(n, allDone) {
-  document.querySelectorAll("#steps li").forEach(li => {
-    const s = +li.dataset.s;
-    li.className = allDone || s < n ? "done" : s === n ? "on" : "";
-    li.querySelector("b").textContent = allDone || s < n ? "✓" : s;
+
+function setWizStep(n){
+  // dots
+  document.querySelectorAll("[data-wdot]").forEach(el=>{
+    const s=+el.dataset.wdot||99;
+    el.classList.remove("on","done");
+    if(n===4&&s<=4)el.classList.add("done");
+    else if(s<n)el.classList.add("done");
+    else if(s===n)el.classList.add("on");
+    if(s<4&&s<n)$("wl"+s)?.classList.add("done");
+    else if(s<4)$("wl"+s)?.classList.remove("done");
+  });
+  // progress bar
+  const pcts={1:25,2:50,3:75,4:100};
+  $("wiz-bar").style.width=(pcts[n]||25)+"%";
+  // show/hide bodies
+  for(let i=1;i<=4;i++){
+    $(("ws"+i)).hidden=(i!==n);
+    $(("wf"+i)).hidden=(i!==n);
+  }
+}
+
+function ring(p,stage,sub){
+  $("wringfg").style.strokeDashoffset=CIRC*(1-p/100);
+  $("wpct").textContent=Math.round(p)+"%";
+  if(stage)$("wstage").textContent=stage;
+  if(sub!==undefined)$("wstage-sub").textContent=sub;
+}
+
+function openWizard(){
+  wFile=null;wBusy=false;wIpaInfo=null;
+  $("wpick").textContent="Drop .ipa here";
+  $("wpick-sub").textContent="or click to browse files";
+  $("wfile-badge").hidden=true;
+  $("wver-badge").hidden=true;
+  $("wdylib-section").hidden=true;
+  if($("wdylib-toggle"))$("wdylib-toggle").checked=false;
+  $("wnext1").disabled=true;
+  $("wlog").textContent="";
+  $("wdiff").textContent="";
+  $("wizard").hidden=false;
+  document.body.style.overflow="hidden";
+  setWizStep(1);
+}
+function closeWizard(){
+  $("wizard").hidden=true;
+  document.body.style.overflow="";
+  wBusy=false;clearInterval(wTimer);
+}
+
+$("wclose-1").addEventListener("click",closeWizard);
+$("wizard").addEventListener("click",e=>{if(e.target===$("wizard")&&!wBusy)closeWizard()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("wizard").hidden&&!wBusy)closeWizard()});
+
+// Step 1 - file pick
+function setFile(f){
+  if(!f)return;
+  if(!/\.ipa$/i.test(f.name)){alert("Please choose an .ipa file.");return}
+  wFile=f;wIpaInfo=null;
+  $("wpick").textContent=f.name;
+  $("wpick-sub").textContent=fmt(f.size)+" · click to replace";
+  const badge=$("wfile-badge");
+  badge.innerHTML=`<div class="wiz-file"><div class="wiz-file-ico">📦</div><div style="min-width:0;flex:1"><b>${f.name}</b><span>${fmt(f.size)}</span></div><button class="wiz-change" id="wchange" type="button">Change</button></div>`;
+  badge.hidden=false;
+  $("wchange").addEventListener("click",()=>$("wipa").click());
+  $("wnext1").disabled=false;
+  $("wver-badge").hidden=true;
+  // Upload + read IPA metadata
+  call("/upload",{name:f.name},f).then(()=>call("/info",{})).then(info=>{
+    wIpaInfo=info;
+    _renderVerBadge(info);
+    _maybeShowDylib(info);
+  }).catch(()=>{});
+}
+
+function _renderVerBadge(info){
+  const isFortnite=(info.bundle_id||"").includes("FortniteGame");
+  const vb=$("wver-badge");
+  const name=info.display_name||info.bundle_id||"App";
+  vb.innerHTML=`<div class="ver-row"><div style="flex:1"><b style="font-size:13px">${name}</b> <span style="color:var(--m)">v${info.version}</span></div>${isFortnite?`<button class="ver-chk" id="wchkver">Check update</button>`:""}</div>`;
+  vb.hidden=false;
+  if(isFortnite)$("wchkver")?.addEventListener("click",_checkLatest);
+}
+
+function _checkLatest(){
+  const btn=$("wchkver");
+  if(btn){btn.textContent="Checking…";btn.disabled=true}
+  call("/latest-version",{bundle_id:(wIpaInfo||{}).bundle_id||"com.epicgames.FortniteGame"}).then(res=>{
+    const latest=res.version,current=(wIpaInfo||{}).version||"";
+    const vb=$("wver-badge");
+    if(latest&&current&&latest!==current){
+      vb.innerHTML=`<div class="ver-row warn">
+        <span class="ver-tag warn">Outdated</span>
+        <span style="flex:1">Your IPA is <b>v${current}</b> — latest is <b>v${latest}</b></span>
+        <button class="ver-chk" onclick="call('/open-store',{}).catch(()=>{});window.open('${res.store_url}','_blank')">Download latest</button>
+      </div>`;
+    } else if(latest) {
+      vb.innerHTML=`<div class="ver-row ok">
+        <span class="ver-tag ok">Up to date</span>
+        <span style="flex:1">v${current} is the latest version ✓</span>
+      </div>`;
+    } else {
+      vb.innerHTML=`<div class="ver-row"><span style="color:var(--m)">Could not reach App Store — check manually.</span></div>`;
+    }
+  }).catch(()=>{
+    if(btn){btn.textContent="Check update";btn.disabled=false}
   });
 }
-const CIRC = 289;
-function ring(p, label, sub) {
-  $("ringwrap").hidden = false;
-  $("ringfg").style.strokeDashoffset = CIRC * (1 - p / 100);
-  $("pct").textContent = Math.round(p) + "%";
-  if (label) { const st = $("stage"); st.textContent = label; const s = document.createElement("small"); s.textContent = sub || ""; st.appendChild(s); }
-}
-function sync() {
-  applyBtn.disabled = busy || !file;
-  $("ipa").disabled = busy;
-}
 
-function choose(f) {
-  if (!f) return;
-  if (!/\.ipa$/i.test(f.name)) { resetLog("Please choose an .ipa file."); return; }
-  file = f; diffEl.hidden = true; $("ringwrap").hidden = true;
-  $("pick").textContent = f.name;
-  $("pickSub").textContent = fmt(f.size) + " · choose another to replace it";
-  resetLog("IPA: " + f.name);
-  setStep(2); sync();
+function _maybeShowDylib(info){
+  const isFortnite=(info.bundle_id||"").includes("FortniteGame");
+  const sec=$("wdylib-section");
+  if(!isFortnite){sec.hidden=true;return}
+  sec.hidden=false;
+  // Load available dylibs
+  call("/dylibs",{}).then(res=>{
+    wDylibs=res.dylibs||[];
+    const latest=res.latest;
+    $("wdylib-desc").textContent=latest
+      ? `Injects ${latest} into the IPA — enables bypass, KickPatcher, NMT fix, and all hooks.`
+      : "No FnMacBypass dylib found. Build with 'make public' in FnMacUpdateFix first.";
+    if(!latest)$("wdylib-toggle").disabled=true;
+  }).catch(()=>{});
 }
+$("wipa").addEventListener("change",e=>setFile(e.target.files[0]));
 
-$("ipa").addEventListener("change", e => choose(e.target.files[0]));
-const drop = $("drop");
-["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", e => choose(e.dataTransfer.files[0]));
-
-applyBtn.addEventListener("click", async () => {
-  if (!file || busy) return;
-  busy = true; diffEl.hidden = true; sync();
-  resetLog("Copying " + file.name + " (" + fmt(file.size) + ")...");
-  let p = 4;
-  ring(p, "Copying the IPA", fmt(file.size));
-  clearInterval(timer);
-  timer = setInterval(() => { p += (90 - p) * .05; ring(p); }, 300);
-  try {
-    await call("/upload", { name: file.name }, file);
-    say("Applying patch... please wait.");
-    ring(p, "Applying the patch", "Rebuilding the IPA. Big apps take a while.");
-    const j = await call("/apply");
-    clearInterval(timer);
-    const rows = [];
-    String(j.log || "").split("\n").forEach(l => {
-      const t = l.trim();
-      if (!t) return;
-      if (t.indexOf("CHG|") === 0) {
-        const parts = t.split("|");
-        rows.push([parts[1], parts[2], parts[3]]);
-        say(parts[1] + ": " + parts[2] + " → " + parts[3]);
-      } else {
-        say(t, /failed|error|not found|invalid/i.test(t) ? "bad" : /^(Done|New IPA|The patch changed)/.test(t) ? "ok" : "");
-      }
-    });
-    if (!/New IPA created|changed the copy/.test(j.log || "")) {
-      $("ringwrap").hidden = true;
-      say("The patch did not produce a new IPA.", "bad");
+// Auto-import from ~/Downloads
+$("wbtn-scan").addEventListener("click",async()=>{
+  const btn=$("wbtn-scan"),hint=$("wdl-hint");
+  btn.disabled=true;btn.textContent="Scanning…";
+  try{
+    const j=await call("/scan-downloads",{});
+    if(!j.found){
+      hint.textContent="No Fortnite*.ipa found in ~/Downloads.";
+      hint.style.color="var(--warn,#f59e0b)";
     } else {
-      ring(100, "Done", "Saved in Downloads › MacIosAppAssistant");
-      diffEl.textContent = "";
-      rows.forEach(([k, a, b]) => {
-        const r = document.createElement("div"); r.className = "row";
-        [["k", k], ["was", a], ["arr", "→"], ["now", b]].forEach(([c, t]) => { const s = document.createElement("span"); s.className = c; s.textContent = t; r.appendChild(s); });
-        diffEl.appendChild(r);
-      });
-      diffEl.hidden = !rows.length;
-      setStep(3, true);
-      confetti();
-      call("/reveal").catch(() => {});
+      hint.textContent=`Found: ${j.name} (${(j.size/1e6).toFixed(0)} MB) — importing…`;
+      hint.style.color="var(--ok,#22c55e)";
+      const j2=await call("/auto-import",{});
+      // Trigger info fetch just like a manual upload
+      const j3=await call("/info",{});
+      if(j3&&j3.bundle_id){
+        wFile={name:j2.name,size:j2.size};
+        wIpaInfo=j3;
+        const badge=$("wfile-badge");
+        badge.hidden=false;
+        badge.innerHTML=`<div class="file-badge"><span>📦</span><span>${j2.name}</span><span style="color:var(--m)">${(j2.size/1e6).toFixed(0)} MB</span><button id="wchange" class="btn-ghost" style="font-size:12px;padding:4px 10px">Change</button></div>`;
+        $("wchange").addEventListener("click",()=>$("wipa").click());
+        $("wnext1").disabled=false;
+        _renderVerBadge(j3);
+        _maybeShowDylib(j3);
+        hint.textContent=`Imported: ${j2.name}`;
+      }
     }
-  } catch (e) {
-    clearInterval(timer);
-    $("ringwrap").hidden = true;
-    say("Error: " + (e && e.message ? e.message : e), "bad");
-  }
-  busy = false; sync();
+  }catch(e){
+    hint.textContent="Error: "+e.message;
+    hint.style.color="var(--err,#ef4444)";
+  }finally{btn.disabled=false;btn.textContent="⬇ Import from Downloads";}
 });
 
-// Keeps the local server alive while the window is open.
-setInterval(() => { call("/ping").catch(() => {}); }, 20000);
+const wdrop=$("wdrop");
+["dragenter","dragover"].forEach(ev=>wdrop.addEventListener(ev,e=>{e.preventDefault();wdrop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>wdrop.addEventListener(ev,e=>{e.preventDefault();wdrop.classList.remove("over")}));
+wdrop.addEventListener("drop",e=>setFile(e.dataTransfer.files[0]));
+
+$("wnext1").addEventListener("click",()=>setWizStep(2));
+$("wback2").addEventListener("click",()=>setWizStep(1));
+
+// Step 2 → Step 3 → Apply
+$("wnext2").addEventListener("click",async()=>{
+  if(!wFile||wBusy)return;
+  wBusy=true;setWizStep(3);$("wlog").textContent="";
+  const useDylib=$("wdylib-toggle")?.checked&&!$("wdylib-toggle")?.disabled;
+  let p=4;ring(p,"Applying patch…","Rewriting Info.plist"+(useDylib?" + injecting dylib":""));
+  wLog("Patching"+(useDylib?" + injecting FnMacBypass dylib":"")+"…");
+  clearInterval(wTimer);wTimer=setInterval(()=>{p+=(88-p)*.05;ring(p)},300);
+  try{
+    ring(p,"Applying patch…","This can take a minute for large IPAs.");
+    const j=await call("/apply",{dylib:useDylib?"1":"0"});
+    clearInterval(wTimer);
+    const rows=[];
+    String(j.log||"").split("\n").forEach(l=>{
+      const t=l.trim();if(!t)return;
+      if(t.indexOf("CHG|")===0){const pts=t.split("|");rows.push([pts[1],pts[2],pts[3]]);wLog(pts[1]+": "+pts[2]+" → "+pts[3])}
+      else wLog(t,/failed|error|not found|invalid/i.test(t)?"bad":/^(Done|New IPA|changed)/.test(t)?"ok":"");
+    });
+    if(!/New IPA created|changed the copy/.test(j.log||"")){
+      ring(0,"Failed","Check the log below");wLog("The patch did not produce a new IPA.","bad");wBusy=false;return;
+    }
+    ring(100,"Done ✓","Saved to Downloads → MacIosAppAssistant");
+    wLog("Patch complete!","ok");
+    // Build diff
+    const diff=$("wdiff");diff.textContent="";
+    rows.forEach(([k,a,b])=>{
+      const r=document.createElement("div");r.className="diff-row";
+      [["dk",k],["dwas",a],["darr","→"],["dnow",b]].forEach(([c,t])=>{const s=document.createElement("span");s.className=c;s.textContent=t;r.appendChild(s)});
+      diff.appendChild(r);
+    });
+    // Show step 4 after short delay
+    setTimeout(()=>{
+      setWizStep(4);confetti();wBusy=false;
+    },600);
+  }catch(e){
+    clearInterval(wTimer);ring(0,"Error","Something went wrong");
+    wLog("Error: "+(e&&e.message?e.message:e),"bad");wBusy=false;
+  }
+});
+
+$("wreveal").addEventListener("click",()=>call("/reveal").catch(()=>{}));
+$("wpatch-another").addEventListener("click",openWizard);
+
+setInterval(()=>{call("/ping").catch(()=>{})},20000);
 </script>
