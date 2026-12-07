@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - "${OUTPUT_DIR:-./output}:/output"
+    restart: unless-stopped

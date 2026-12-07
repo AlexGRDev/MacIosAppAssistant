@@ -1,0 +1,6 @@
+.git
+.gitignore
+output/
+*.ipa
+__pycache__/
+*.pyc
