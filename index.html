@@ -1,0 +1,597 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MacIosAppAssistant</title>
+<style>
+/* Layout: aurora canvas behind a glass sidebar and a stacked column of glass cards; one neon gradient (cyan to blue to pink) carries the identity. */
+:root{
+  --bg:#0b0c12;
+  --glass:rgba(255,255,255,.06);
+  --glass-hi:rgba(255,255,255,.11);
+  --line:rgba(255,255,255,.14);
+  --fg:#f1f2f6;
+  --mute:#a6a9b8;
+  --c1:#36e0ff;
+  --c2:#5b7cff;
+  --c3:#ff4fb8;
+  --ink:#06101c;
+  --ok:#4ee08a;
+  --warn:#ffb340;
+  --bad:#ff7a8a;
+  --grad:linear-gradient(100deg,var(--c1),var(--c2) 52%,var(--c3));
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:13px/1.55 var(--font);overflow-x:hidden}
+#aurora{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+.app{display:grid;grid-template-columns:208px minmax(0,1fr);gap:10px;min-height:600px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav{align-self:start;display:flex;flex-direction:column;gap:4px;padding:16px 10px;border:1px solid var(--line);border-radius:20px;background:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 44px rgba(0,0,0,.4);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px;font-weight:700;font-size:14px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px;flex:none;border-radius:8px}
+nav a{position:relative;display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:11px;color:var(--fg);font-size:14px;text-decoration:none;transition:background .2s,transform .2s}
+nav a:hover{background:var(--glass-hi);transform:translateX(3px)}
+nav a[aria-current=page]{background:var(--grad);color:var(--ink);font-weight:650;box-shadow:0 6px 22px rgba(91,124,255,.5)}
+a:focus-visible,button:focus-visible,.drop:focus-within{outline:2px solid var(--c1);outline-offset:3px}
+svg.i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{min-width:0;padding:12px 6px}
+.page{display:grid;gap:16px;max-width:680px;margin:0 auto}
+.page[hidden]{display:none}
+.page:not([hidden]){animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:750;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h2{margin:0 0 6px;font-size:14px;letter-spacing:-.005em}
+p{margin:0;color:var(--mute)}
+.glow-text{background:linear-gradient(100deg,#fff,var(--c1),var(--c3),#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.card{position:relative;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.35);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:border-color .3s,box-shadow .3s}
+.card:hover{border-color:rgba(120,210,255,.4)}
+.credits{max-width:680px;margin:24px auto 0}
+.credits strong{color:var(--fg)}
+
+/* hero */
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding:28px;overflow:hidden;transform-style:preserve-3d;will-change:transform}
+.hero::after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-60%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);animation:sweep 5s ease-in-out infinite;pointer-events:none}
+@keyframes sweep{55%,100%{left:140%}}
+.hero .t{flex:1;min-width:190px}
+.hero h1{font-size:clamp(24px,6vw,36px);font-weight:850}
+.logo{width:112px;height:112px;border-radius:28px;animation:float 4.5s ease-in-out infinite,hue 6s linear infinite}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes hue{0%,100%{filter:drop-shadow(0 0 18px rgba(54,224,255,.8))}50%{filter:drop-shadow(0 0 30px rgba(255,79,184,.8))}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{padding:3px 11px;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:var(--fg);font-size:12px}
+.cta{position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:16px;padding:16px 20px;background:var(--grad);background-size:200% 100%;color:var(--ink);font:700 16px var(--font);text-decoration:none;cursor:pointer;box-shadow:0 10px 34px rgba(91,124,255,.5);animation:pulse 2.8s ease-in-out infinite;transition:transform .2s}
+.cta:hover{transform:translateY(-2px) scale(1.01)}
+.cta span:last-child{font-size:22px;transition:transform .2s}
+.cta:hover span:last-child{transform:translateX(5px)}
+@keyframes pulse{50%{box-shadow:0 10px 50px rgba(255,79,184,.55)}}
+
+/* before / after demo */
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.win{min-width:0}
+.win .bar{display:flex;gap:5px;padding:7px 9px;border-radius:10px 10px 0 0;background:rgba(255,255,255,.1)}
+.win .bar i{width:8px;height:8px;border-radius:50%;background:#ff5f57}
+.win .bar i+i{background:#febc2e}
+.win .bar i+i+i{background:#28c840}
+.win .screen{display:flex;justify-content:center;aspect-ratio:16/10;background:#000;border-radius:0 0 10px 10px;overflow:hidden}
+.win .app-ui{width:100%;height:100%;background:linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c3));position:relative}
+.win .app-ui::before{content:"";position:absolute;inset:14% 12% auto;height:16%;border-radius:8px;background:rgba(255,255,255,.55)}
+.win .app-ui::after{content:"";position:absolute;inset:auto 12% 14%;height:34%;border-radius:8px;background:rgba(255,255,255,.28)}
+.win.before .app-ui{width:38%}
+.win.after .app-ui{animation:grow 3.6s ease-in-out infinite alternate}
+@keyframes grow{0%,25%{width:38%}75%,100%{width:100%}}
+.win .cap{margin-top:7px;text-align:center;color:var(--mute);font-size:12px}
+
+/* patch page */
+.head{display:flex;align-items:center;gap:14px}
+.head>svg{box-sizing:content-box;width:22px;height:22px;padding:10px;border-radius:50%;background:var(--grad);color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--glass);color:var(--mute);font-weight:600;transition:all .3s}
+.steps li b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--glass-hi);font-size:12px}
+.steps li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps li.on{color:var(--fg);border-color:rgba(91,124,255,.7);box-shadow:0 0 24px rgba(91,124,255,.3)}
+.steps li.on b{background:var(--grad);color:var(--ink)}
+.steps li.done{color:var(--fg)}
+.steps li.done b{background:var(--ok);color:var(--ink)}
+.drop{position:relative;display:block;margin-top:10px;padding:30px 16px;border-radius:16px;text-align:center;color:var(--mute);cursor:pointer;overflow-wrap:anywhere;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--a,0deg),var(--c1),var(--c2),var(--c3),var(--c1)) border-box;border:1.5px dashed transparent;transition:transform .2s}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.drop{border-style:solid;animation:spin 6s linear infinite}
+@keyframes spin{to{--a:360deg}}
+.drop.over{transform:scale(1.02)}
+.drop .big{display:block;color:var(--fg);font-size:16px;font-weight:650}
+.drop svg{width:34px;height:34px;margin:0 auto 8px;display:block;color:var(--c1);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;padding:12px 24px;background:var(--grad);color:var(--ink);font:700 14px var(--font);text-decoration:none;cursor:pointer;box-shadow:0 8px 26px rgba(91,124,255,.45);transition:transform .2s,box-shadow .2s}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 34px rgba(91,124,255,.6)}
+.btn:disabled{background:var(--glass-hi);color:var(--mute);box-shadow:none;cursor:default}
+.btn.alt{background:var(--ok);box-shadow:0 8px 26px rgba(78,224,138,.35)}
+.ringwrap{display:flex;align-items:center;gap:16px;margin-top:16px}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.ring .tr{stroke:var(--glass-hi)}
+.ring .fg{stroke:url(#rg);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset .25s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.stage{min-width:0;color:var(--fg);font-weight:600;overflow-wrap:anywhere}
+.stage small{display:block;color:var(--mute);font-weight:400}
+.log{margin:8px 0 0;min-height:140px;max-height:300px;padding:12px 14px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.4);font:12px/1.65 var(--mono)}
+.log div{color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap;animation:rise .25s ease-out}
+.log div::before{content:"› ";color:var(--c1)}
+.log .ok{color:var(--ok)}
+.log .bad{color:var(--bad)}
+.log .hl{color:var(--fg)}
+.diff{display:grid;gap:8px;margin-top:12px}
+.diff .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--glass);font-family:var(--mono);font-size:12px}
+.diff .k{color:var(--fg);overflow-wrap:anywhere}
+.diff .was{color:var(--bad);overflow-wrap:anywhere}
+.diff .now{color:var(--ok);overflow-wrap:anywhere}
+.diff .arr{color:var(--mute)}
+.note{margin-top:10px;font-size:12px}
+.ok{color:var(--ok)}
+.warn{color:var(--warn)}
+.addr{margin-top:14px;user-select:all;overflow-wrap:anywhere;font:12px var(--mono)}
+.link{margin-top:14px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block;pointer-events:none}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(120,200,255,.16),transparent 60%)}
+.card:hover::before{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{padding:16px 10px;border:1px solid var(--line);border-radius:18px;background:var(--glass);text-align:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.stat b{display:block;font-size:34px;line-height:1.1;font-weight:850;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:12px}
+.modes{display:grid;gap:8px;margin:8px 0 0;padding:0;border:0;min-width:0}
+.mode{position:relative;display:block;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.mode input{position:absolute;opacity:0;inline-size:1px;block-size:1px}
+.mode b{display:block;color:var(--fg);font-size:13px}
+.mode span{color:var(--mute);font-size:12px}
+.mode:has(input:checked){border-color:rgba(91,124,255,.85);box-shadow:0 0 22px rgba(91,124,255,.3)}
+.mode:has(input:focus-visible){outline:2px solid var(--c1);outline-offset:2px}
+.mode.off{opacity:.5;cursor:not-allowed;box-shadow:none}
+.mode.off b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.soon{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:var(--ink);background:var(--grad)}
+.win.sim-win{margin:14px auto 0;width:70%;transition:width .2s}
+.win.sim-win .app-ui{width:38%;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.sim.on .win.sim-win .app-ui{width:100%}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:16px}
+.sw{display:inline-flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:650 13px var(--font);cursor:pointer;padding:0}
+.sw i{position:relative;flex:none;width:46px;height:27px;border-radius:99px;background:var(--glass-hi);border:1px solid var(--line);transition:background .3s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.sw[aria-checked=true] i{background:var(--grad)}
+.sw[aria-checked=true] i::after{transform:translateX(19px)}
+.rng{display:flex;align-items:center;gap:10px;flex:1;min-width:180px;color:var(--mute);font-size:12px}
+.rng input{flex:1;min-width:0;accent-color:var(--c2)}
+@media (max-width:640px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  nav{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .brand{width:100%;padding-bottom:8px}
+  .logo{width:80px;height:80px}
+  .demo{grid-template-columns:1fr}
+  .steps li{padding:8px}
+  .steps li span{display:none}
+  .diff .row{grid-template-columns:1fr 1fr}
+  .diff .arr{display:none}
+  .diff .k{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<canvas id="aurora" aria-hidden="true"></canvas>
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#36e0ff"/><stop offset=".55" stop-color="#5b7cff"/><stop offset="1" stop-color="#ff4fb8"/></linearGradient>
+  </defs>
+  <symbol id="h" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></symbol>
+  <symbol id="w" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20M4 4h4M4 4v4M20 4h-4M20 4v4"/></symbol>
+  <symbol id="c" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></symbol>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="#00e5ff"/><stop offset=".55" stop-color="#4f7bff"/><stop offset="1" stop-color="#ff3cac"/></linearGradient>
+    <linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fefff"/></linearGradient>
+    <rect width="100" height="100" rx="24" fill="url(#g)"/>
+    <rect x="5" y="5" width="90" height="90" rx="20" fill="#0d0b24" fill-opacity=".84" stroke="#fff" stroke-opacity=".25"/>
+    <path d="M17 32V18h14M69 18h14v14M83 68v14H69M31 82H17V68" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="50" y="60" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-style="italic" font-size="27" fill="url(#t)">MCS</text>
+  </symbol>
+</svg>
+
+<div class="app">
+  <nav aria-label="Sections">
+    <div class="brand"><svg role="img" aria-label="MCS"><use href="#logo"/></svg>MacIosAppAssistant</div>
+    <a href="#home" data-p="home"><svg class="i"><use href="#h"/></svg>Home</a>
+    <a href="#patch" data-p="patch"><svg class="i"><use href="#w"/></svg>Patch</a>
+    <a href="#discord" data-p="discord"><svg class="i"><use href="#c"/></svg>Join Discord</a>
+  </nav>
+
+  <main>
+    <section class="page" id="home">
+      <div class="card hero" id="hero">
+        <svg class="logo" role="img" aria-label="MCS logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
+        <div class="t">
+          <h1 class="glow-text">MacIosAppAssistant</h1>
+          <p>iOS apps on Apple Silicon Macs.</p>
+          <div class="chips"><span class="chip">Runs on your Mac</span><span class="chip">No upload</span><span class="chip">Original IPA untouched</span></div>
+        </div>
+      </div>
+
+      <a class="cta" href="#patch"><span>Get Started</span><span aria-hidden="true">›</span></a>
+
+      <div class="card">
+        <h2>Black borders, fixed</h2>
+        <p>The patch changes a few Info.plist settings, so macOS opens the app in a resizable window that fills the screen. Try it: flip the switch and drag the slider.</p>
+        <div class="sim" id="sim">
+          <div class="win sim-win" id="simwin"><div class="bar"><i></i><i></i><i></i></div><div class="screen"><div class="app-ui"></div></div></div>
+          <div class="ctrl">
+            <button class="sw" id="simsw" type="button" role="switch" aria-checked="false"><i></i><span id="simlab">Patch off</span></button>
+            <label class="rng" for="simrng">Window <input type="range" id="simrng" min="45" max="100" value="70"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b data-to="4">0</b><span>settings changed</span></div>
+        <div class="stat"><b data-to="0">0</b><span>bytes uploaded</span></div>
+        <div class="stat"><b data-to="1">0</b><span>click to patch</span></div>
+      </div>
+
+      <div class="card"><h2>About</h2><p>Help for people dealing with black borders.</p></div>
+    </section>
+
+    <section class="page" id="patch" hidden>
+      <div class="head">
+        <svg class="i"><use href="#w"/></svg>
+        <div><h1>Mac Patcher</h1><p>Runs on your Mac. Nothing is uploaded.</p></div>
+      </div>
+
+      <ol class="steps" id="steps">
+        <li class="on" data-s="1"><b>1</b><span>Add IPA</span></li>
+        <li data-s="2"><b>2</b><span>Patch</span></li>
+        <li data-s="3"><b>3</b><span>Save</span></li>
+      </ol>
+
+      <div class="card">
+        <h2>Add IPA</h2>
+        <label class="drop" id="drop" for="ipa">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+          <span class="big" id="pick">Choose an .ipa file</span>
+          <span id="pickSub">or drop it here</span>
+          <input class="sr" type="file" id="ipa" accept=".ipa">
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Patch type</h2>
+        <fieldset class="modes">
+          <legend class="sr">Patch type</legend>
+          <label class="mode"><input type="radio" name="mode" id="m-full" value="fullscreen" checked><b>macOS</b><span>Uses the real screen size on Mac and lets the window resize. Removes the black borders.</span></label>
+          <label class="mode off"><input type="radio" name="mode" id="m-win" value="window" disabled><b>Resizable window <em class="soon">Coming soon</em></b><span>Work in progress. Not available yet.</span></label>
+        </fieldset>
+      </div>
+
+      <div class="card">
+        <div class="actions">
+          <button class="btn" id="apply" type="button" disabled>⚡ Apply Patch</button>
+        </div>
+        <div class="ringwrap" id="ringwrap" hidden>
+          <div class="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="fg" id="ringfg" cx="50" cy="50" r="46"/></svg><b id="pct">0%</b></div>
+          <div class="stage" id="stage">Working<small>This can take a minute for big apps.</small></div>
+        </div>
+        <div class="diff" id="diff" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2>Console Output</h2>
+        <div class="log" id="log" aria-live="polite"><div>Add an IPA.</div></div>
+      </div>
+
+      <p class="note">The new IPA is saved in your Downloads folder, in the MacIosAppAssistant folder. Your original IPA stays unchanged. After patching, sign the new file again with Sideloadly before installing it.</p>
+    </section>
+
+    <section class="page" id="discord" hidden>
+      <h1 class="glow-text">Join Discord</h1>
+      <div class="card">
+        <h2>Our community</h2>
+        <p>Get help with the patch and share your feedback.</p>
+        <a class="btn link" href="https://discord.gg/Ft3Mxxj2H" target="_blank" rel="noopener">Join Discord</a>
+        <p class="addr">https://discord.gg/Ft3Mxxj2H</p>
+      </div>
+    </section>
+    <footer class="credits">
+      <div class="card">
+        <h2>Credits</h2>
+        <p>Created with thanks to <strong>code_itsalexito</strong>.</p>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Aurora background: soft moving colour blobs on a canvas.
+(function () {
+  const cv = $("aurora"), cx = cv.getContext("2d");
+  const blobs = [
+    { c: "54,224,255", x: .85, y: .08, r: .55, sx: .13, sy: .09, p: 0 },
+    { c: "91,124,255", x: .15, y: .85, r: .6, sx: .09, sy: .12, p: 2 },
+    { c: "255,79,184", x: .6, y: .95, r: .45, sx: .11, sy: .07, p: 4 },
+    { c: "80,60,200", x: .1, y: .1, r: .5, sx: .07, sy: .1, p: 1 }
+  ];
+  let w = 0, h = 0, raf = 0;
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, 1.5);
+    w = cv.width = Math.round(innerWidth * d * .5); h = cv.height = Math.round(innerHeight * d * .5);
+  }
+  function draw(t) {
+    cx.globalCompositeOperation = "source-over";
+    cx.fillStyle = "#0b0c12"; cx.fillRect(0, 0, w, h);
+    cx.globalCompositeOperation = "lighter";
+    for (const b of blobs) {
+      const x = (b.x + Math.sin(t * b.sx + b.p) * .16) * w, y = (b.y + Math.cos(t * b.sy + b.p) * .14) * h;
+      const r = b.r * Math.max(w, h);
+      const g = cx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(" + b.c + ",.34)"); g.addColorStop(1, "rgba(" + b.c + ",0)");
+      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    }
+  }
+  function loop(ms) { draw(ms / 1000); raf = requestAnimationFrame(loop); }
+  size(); addEventListener("resize", () => { size(); draw(0); });
+  if (calm) draw(0); else raf = requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", () => {
+    if (calm) return;
+    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(loop);
+  });
+})();
+
+// Confetti burst when the patch finishes.
+function confetti() {
+  if (calm) return;
+  const cv = $("fx"), cx = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ["#36e0ff", "#5b7cff", "#ff4fb8", "#4ee08a", "#ffffff"];
+  const ps = Array.from({ length: 120 }, () => ({
+    x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 4,
+    s: Math.random() * 6 + 3, c: cols[Math.floor(Math.random() * cols.length)], r: Math.random() * 6, vr: (Math.random() - .5) * .4
+  }));
+  const t0 = performance.now();
+  (function tick(now) {
+    const k = (now - t0) / 1800;
+    cx.clearRect(0, 0, cv.width, cv.height);
+    if (k >= 1) return;
+    for (const p of ps) {
+      p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.globalAlpha = 1 - k; cx.translate(p.x, p.y); cx.rotate(p.r);
+      cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+    }
+    requestAnimationFrame(tick);
+  })(t0);
+}
+
+// Hero card follows the pointer a little.
+(function () {
+  const hero = $("hero");
+  if (calm || !matchMedia("(hover:hover)").matches) return;
+  hero.addEventListener("pointermove", e => {
+    const r = hero.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    hero.style.transform = "perspective(900px) rotateY(" + (x * 7) + "deg) rotateX(" + (-y * 7) + "deg)";
+  });
+  hero.addEventListener("pointerleave", () => { hero.style.transform = ""; });
+})();
+
+// Particle web: drifting dots that link up and reach toward the pointer.
+(function () {
+  const cv = $("stars"), cx = cv.getContext("2d");
+  let w = 0, h = 0, d = 1, raf = 0, ps = [];
+  const mouse = { x: -999, y: -999 };
+  function size() {
+    d = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    cv.width = w * d; cv.height = h * d;
+    cx.setTransform(d, 0, 0, d, 0, 0);
+    const n = w < 640 ? 38 : 80;
+    ps = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.4 + .6 }));
+  }
+  function frame(move) {
+    cx.clearRect(0, 0, w, h);
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (move) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+      }
+      cx.fillStyle = "rgba(190,230,255,.7)";
+      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+      for (let j = i + 1; j < ps.length; j++) {
+        const q = ps[j], dx = p.x - q.x, dy = p.y - q.y, dist = Math.hypot(dx, dy);
+        if (dist < 110) { cx.strokeStyle = "rgba(120,190,255," + (.2 * (1 - dist / 110)) + ")"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); cx.stroke(); }
+      }
+      const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      if (md < 170) { cx.strokeStyle = "rgba(255,120,200," + (.55 * (1 - md / 170)) + ")"; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(mouse.x, mouse.y); cx.stroke(); }
+    }
+  }
+  function loop() { frame(true); raf = requestAnimationFrame(loop); }
+  size();
+  addEventListener("resize", () => { size(); if (calm) frame(false); });
+  addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  addEventListener("pointerleave", () => { mouse.x = mouse.y = -999; });
+  if (calm) frame(false); else raf = requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", () => {
+    if (calm) return;
+    if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(loop);
+  });
+})();
+
+// Cards light up under the pointer; buttons lean toward it.
+document.addEventListener("pointermove", e => {
+  const c = e.target.closest && e.target.closest(".card");
+  if (c) {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    c.style.setProperty("--my", (e.clientY - r.top) + "px");
+  }
+  if (calm) return;
+  const b = e.target.closest && e.target.closest(".btn:not(:disabled),.cta");
+  if (b) {
+    const r = b.getBoundingClientRect();
+    b.style.translate = ((e.clientX - r.left - r.width / 2) * .12) + "px " + ((e.clientY - r.top - r.height / 2) * .22) + "px";
+  }
+});
+document.addEventListener("pointerout", e => {
+  const b = e.target.closest && e.target.closest(".btn,.cta");
+  if (b) b.style.translate = "";
+});
+
+// Home demo: switch the patch on and resize the window.
+(function () {
+  const sim = $("sim"), sw = $("simsw"), rng = $("simrng"), win = $("simwin"), lab = $("simlab");
+  const fit = () => { win.style.width = rng.value + "%"; };
+  rng.addEventListener("input", fit); fit();
+  sw.addEventListener("click", () => {
+    const on = sw.getAttribute("aria-checked") !== "true";
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+    sim.classList.toggle("on", on);
+    lab.textContent = on ? "Patch on" : "Patch off";
+  });
+})();
+
+// Numbers on the home page count up once.
+(function () {
+  document.querySelectorAll(".stat b").forEach(el => {
+    const to = +el.dataset.to;
+    if (calm || to === 0) { el.textContent = to; return; }
+    const t0 = performance.now();
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / 1100);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  });
+})();
+
+// Tabs follow the URL hash.
+const pages = ["home", "patch", "discord"];
+function route() {
+  const id = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  pages.forEach(p => { $(p).hidden = p !== id; });
+  document.querySelectorAll("nav a").forEach(a => {
+    if (a.dataset.p === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+addEventListener("hashchange", route);
+route();
+
+// Patch page. The app's local server does the work; this page sends the file and shows progress.
+const logEl = $("log"), applyBtn = $("apply"), diffEl = $("diff");
+const token = new URLSearchParams(location.search).get("t");
+let file = null, busy = false, timer = 0;
+
+async function call(path, params, body) {
+  const r = await fetch(path + "?" + new URLSearchParams(Object.assign({ t: token }, params || {})), { method: "POST", body });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+function say(t, cls) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = t;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function resetLog(t) { logEl.textContent = ""; say(t); }
+function fmt(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function setStep(n, allDone) {
+  document.querySelectorAll("#steps li").forEach(li => {
+    const s = +li.dataset.s;
+    li.className = allDone || s < n ? "done" : s === n ? "on" : "";
+    li.querySelector("b").textContent = allDone || s < n ? "✓" : s;
+  });
+}
+const CIRC = 289;
+function ring(p, label, sub) {
+  $("ringwrap").hidden = false;
+  $("ringfg").style.strokeDashoffset = CIRC * (1 - p / 100);
+  $("pct").textContent = Math.round(p) + "%";
+  if (label) { const st = $("stage"); st.textContent = label; const s = document.createElement("small"); s.textContent = sub || ""; st.appendChild(s); }
+}
+function sync() {
+  applyBtn.disabled = busy || !file;
+  $("ipa").disabled = busy;
+}
+
+function choose(f) {
+  if (!f) return;
+  if (!/\.ipa$/i.test(f.name)) { resetLog("Please choose an .ipa file."); return; }
+  file = f; diffEl.hidden = true; $("ringwrap").hidden = true;
+  $("pick").textContent = f.name;
+  $("pickSub").textContent = fmt(f.size) + " · choose another to replace it";
+  resetLog("IPA: " + f.name);
+  setStep(2); sync();
+}
+
+$("ipa").addEventListener("change", e => choose(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => choose(e.dataTransfer.files[0]));
+
+applyBtn.addEventListener("click", async () => {
+  if (!file || busy) return;
+  busy = true; diffEl.hidden = true; sync();
+  resetLog("Copying " + file.name + " (" + fmt(file.size) + ")...");
+  let p = 4;
+  ring(p, "Copying the IPA", fmt(file.size));
+  clearInterval(timer);
+  timer = setInterval(() => { p += (90 - p) * .05; ring(p); }, 300);
+  try {
+    await call("/upload", { name: file.name }, file);
+    say("Applying patch... please wait.");
+    ring(p, "Applying the patch", "Rebuilding the IPA. Big apps take a while.");
+    const j = await call("/apply");
+    clearInterval(timer);
+    const rows = [];
+    String(j.log || "").split("\n").forEach(l => {
+      const t = l.trim();
+      if (!t) return;
+      if (t.indexOf("CHG|") === 0) {
+        const parts = t.split("|");
+        rows.push([parts[1], parts[2], parts[3]]);
+        say(parts[1] + ": " + parts[2] + " → " + parts[3]);
+      } else {
+        say(t, /failed|error|not found|invalid/i.test(t) ? "bad" : /^(Done|New IPA|The patch changed)/.test(t) ? "ok" : "");
+      }
+    });
+    if (!/New IPA created|changed the copy/.test(j.log || "")) {
+      $("ringwrap").hidden = true;
+      say("The patch did not produce a new IPA.", "bad");
+    } else {
+      ring(100, "Done", "Saved in Downloads › MacIosAppAssistant");
+      diffEl.textContent = "";
+      rows.forEach(([k, a, b]) => {
+        const r = document.createElement("div"); r.className = "row";
+        [["k", k], ["was", a], ["arr", "→"], ["now", b]].forEach(([c, t]) => { const s = document.createElement("span"); s.className = c; s.textContent = t; r.appendChild(s); });
+        diffEl.appendChild(r);
+      });
+      diffEl.hidden = !rows.length;
+      setStep(3, true);
+      confetti();
+      call("/reveal").catch(() => {});
+    }
+  } catch (e) {
+    clearInterval(timer);
+    $("ringwrap").hidden = true;
+    say("Error: " + (e && e.message ? e.message : e), "bad");
+  }
+  busy = false; sync();
+});
+
+// Keeps the local server alive while the window is open.
+setInterval(() => { call("/ping").catch(() => {}); }, 20000);
+</script>
