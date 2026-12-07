@@ -213,16 +213,16 @@ p{margin:0;color:var(--mute)}
         <svg class="logo" role="img" aria-label="MCS logo" viewBox="0 0 100 100"><use href="#logo"/></svg>
         <div class="t">
           <h1 class="glow-text">MacIosAppAssistant</h1>
-          <p>iOS apps on Apple Silicon Macs.</p>
-          <div class="chips"><span class="chip">Runs on your Mac</span><span class="chip">No upload</span><span class="chip">Original IPA untouched</span></div>
+          <p>Patch iOS apps to run natively on Apple Silicon — KBM, full resolution, no borders.</p>
+          <div class="chips"><span class="chip">Keyboard &amp; Mouse</span><span class="chip">No upload</span><span class="chip">Original IPA untouched</span></div>
         </div>
       </div>
 
       <a class="cta" href="#patch"><span>Get Started</span><span aria-hidden="true">›</span></a>
 
       <div class="card">
-        <h2>Black borders, fixed</h2>
-        <p>The patch changes a few Info.plist settings, so macOS opens the app in a resizable window that fills the screen. Try it: flip the switch and drag the slider.</p>
+        <h2>What the patch does</h2>
+        <p>Patches 4 Info.plist keys: removes black borders, enables keyboard &amp; mouse input, unlocks Retina resolution, and lets the window resize freely. Try it below.</p>
         <div class="sim" id="sim">
           <div class="win sim-win" id="simwin"><div class="bar"><i></i><i></i><i></i></div><div class="screen"><div class="app-ui"></div></div></div>
           <div class="ctrl">
@@ -238,7 +238,7 @@ p{margin:0;color:var(--mute)}
         <div class="stat"><b data-to="1">0</b><span>click to patch</span></div>
       </div>
 
-      <div class="card"><h2>About</h2><p>Help for people dealing with black borders.</p></div>
+      <div class="card"><h2>About</h2><p>Patches iOS app IPAs to run properly on Apple Silicon Macs — keyboard &amp; mouse support, no black borders, full Retina resolution. Nothing leaves your computer.</p></div>
     </section>
 
     <section class="page" id="patch" hidden>
@@ -267,7 +267,7 @@ p{margin:0;color:var(--mute)}
         <h2>Patch type</h2>
         <fieldset class="modes">
           <legend class="sr">Patch type</legend>
-          <label class="mode"><input type="radio" name="mode" id="m-full" value="fullscreen" checked><b>macOS</b><span>Uses the real screen size on Mac and lets the window resize. Removes the black borders.</span></label>
+          <label class="mode"><input type="radio" name="mode" id="m-full" value="fullscreen" checked><b>macOS</b><span>Enables keyboard &amp; mouse input, removes black borders, unlocks Retina resolution, and allows window resizing.</span></label>
           <label class="mode off"><input type="radio" name="mode" id="m-win" value="window" disabled><b>Resizable window <em class="soon">Coming soon</em></b><span>Work in progress. Not available yet.</span></label>
         </fieldset>
       </div>
